@@ -1,0 +1,104 @@
+{
+  "title": "座位预约系统监控面板",
+  "panels": [
+    {
+      "id": 1,
+      "title": "请求 QPS",
+      "targets": [
+        {
+          "expr": "rate(http_requests_total[1m])",
+          "legendFormat": "{{method}} {{endpoint}}"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 2,
+      "title": "请求延迟 (P95)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+          "legendFormat": "{{method}} {{endpoint}}"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 3,
+      "title": "错误率",
+      "targets": [
+        {
+          "expr": "rate(http_requests_total{status=~\"5..\"}[5m]) / rate(http_requests_total[5m])",
+          "legendFormat": "5xx 错误率"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 4,
+      "title": "活跃请求数",
+      "targets": [
+        {
+          "expr": "http_requests_active",
+          "legendFormat": "活跃请求"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 5,
+      "title": "预约创建速率",
+      "targets": [
+        {
+          "expr": "rate(reservation_created_total[5m])",
+          "legendFormat": "预约创建"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 6,
+      "title": "预约取消速率",
+      "targets": [
+        {
+          "expr": "rate(reservation_cancelled_total[5m])",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 7,
+      "title": "签到成功率",
+      "targets": [
+        {
+          "expr": "rate(sign_in_success_total[5m]) / (rate(sign_in_success_total[5m]) + rate(sign_in_failed_total[5m]))",
+          "legendFormat": "签到成功率"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 8,
+      "title": "违约记录速率",
+      "targets": [
+        {
+          "expr": "rate(violation_recorded_total[5m])",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "type": "graph"
+    },
+    {
+      "id": 9,
+      "title": "缓存命中率",
+      "targets": [
+        {
+          "expr": "rate(cache_hits_total[5m]) / (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m]))",
+          "legendFormat": "缓存命中率"
+        }
+      ],
+      "type": "graph"
+    }
+  ]
+}

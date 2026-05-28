@@ -1,0 +1,68 @@
+# Prometheus 告警规则
+groups:
+  - name: seat_reservation_alerts
+    interval: 30s
+    rules:
+      # 高错误率告警
+      - alert: HighErrorRate
+        expr: |
+          rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "高错误率告警"
+          description: "5xx 错误率超过 5%，当前值: {{ $value }}"
+
+      # 高延迟告警
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "高延迟告警"
+          description: "P95 延迟超过 2 秒，当前值: {{ $value }}s"
+
+      # 服务不可用告警
+      - alert: ServiceDown
+        expr: up{job="seat-reservation-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "服务不可用"
+          description: "座位预约系统后端服务已停止响应"
+
+      # 高违约率告警
+      - alert: HighViolationRate
+        expr: |
+          rate(violation_recorded_total[1h]) > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "高违约率告警"
+          description: "每小时违约记录超过 10 次，当前值: {{ $value }}"
+
+      # 缓存命中率低告警
+      - alert: LowCacheHitRate
+        expr: |
+          rate(cache_hits_total[5m]) / (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m])) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "缓存命中率低"
+          description: "缓存命中率低于 50%，当前值: {{ $value }}"
+
+      # 活跃请求数过高告警
+      - alert: TooManyActiveRequests
+        expr: http_requests_active > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "活跃请求数过高"
+          description: "活跃请求数超过 100，当前值: {{ $value }}"

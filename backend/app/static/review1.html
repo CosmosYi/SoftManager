@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自习座位预约系统课程版演示</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f6f7fb; color: #222; }
+    h1, h2 { margin-bottom: 12px; }
+    section { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+    input, button, select { margin: 4px 8px 4px 0; padding: 8px; }
+    button { cursor: pointer; }
+    pre { background: #111827; color: #f9fafb; padding: 12px; overflow: auto; border-radius: 6px; }
+    .row { margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h1>自习座位预约系统课程版演示页</h1>
+
+  <section>
+    <h2>学生端</h2>
+    <div class="row">
+      <input id="student-username" value="student001" placeholder="用户名">
+      <input id="student-password" value="pass123" placeholder="密码" type="password">
+      <button onclick="studentLogin()">学生登录</button>
+    </div>
+    <div class="row">
+      <input id="search-date" value="2026-05-01" type="date">
+      <input id="search-start" value="18:00" type="time">
+      <input id="search-end" value="20:00" type="time">
+      <label><input id="search-power" type="checkbox"> 插座</label>
+      <label><input id="search-window" type="checkbox"> 靠窗</label>
+      <button onclick="searchSeats()">查询座位</button>
+    </div>
+    <div class="row">
+      <input id="reserve-seat-id" value="101" placeholder="座位 ID">
+      <button onclick="createReservation()">创建预约</button>
+      <button onclick="loadCurrentReservations()">查询当前预约</button>
+    </div>
+    <div class="row">
+      <input id="cancel-reservation-id" placeholder="预约 ID">
+      <button onclick="cancelReservation()">取消预约</button>
+    </div>
+    <pre id="student-output">等待操作...</pre>
+  </section>
+
+  <section>
+    <h2>管理端</h2>
+    <div class="row">
+      <input id="admin-username" value="admin001" placeholder="管理员用户名">
+      <input id="admin-password" value="admin123" placeholder="密码" type="password">
+      <button onclick="adminLogin()">管理员登录</button>
+    </div>
+    <div class="row">
+      <button onclick="loadRooms()">查看自习室</button>
+      <button onclick="loadSeats()">查看座位</button>
+    </div>
+    <div class="row">
+      <input id="room-name" value="教学楼 D401" placeholder="自习室名称">
+      <input id="room-campus" value="主校区" placeholder="校区">
+      <input id="room-building" value="教学楼D" placeholder="楼栋">
+      <input id="room-no" value="401" placeholder="房间号">
+      <select id="room-scope">
+        <option value="ALL">ALL</option>
+        <option value="DEPARTMENT">DEPARTMENT</option>
+      </select>
+      <button onclick="createRoom()">新增自习室</button>
+    </div>
+    <div class="row">
+      <input id="seat-room-id" value="100" placeholder="房间 ID">
+      <input id="seat-no" value="D-01" placeholder="座位号">
+      <label><input id="seat-power" type="checkbox" checked> 插座</label>
+      <label><input id="seat-window" type="checkbox"> 靠窗</label>
+      <button onclick="createSeat()">新增座位</button>
+    </div>
+    <pre id="admin-output">等待操作...</pre>
+  </section>
+
+  <script>
+    let studentToken = "";
+    let adminToken = "";
+
+    async function request(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      return { status: response.status, body: await response.json() };
+    }
+
+    function print(target, payload) {
+      document.getElementById(target).textContent = JSON.stringify(payload, null, 2);
+    }
+
+    async function studentLogin() {
+      const { status, body } = await request("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          username: document.getElementById("student-username").value,
+          password: document.getElementById("student-password").value,
+        }),
+      });
+      if (status === 200) studentToken = body.data.accessToken;
+      print("student-output", { status, body, studentToken });
+    }
+
+    async function searchSeats() {
+      const params = new URLSearchParams({
+        student_id: "1",
+        date: document.getElementById("search-date").value,
+        start_time: document.getElementById("search-start").value,
+        end_time: document.getElementById("search-end").value,
+      });
+      if (document.getElementById("search-power").checked) params.set("near_power", "true");
+      if (document.getElementById("search-window").checked) params.set("near_window", "true");
+      const { status, body } = await request(`/api/seats/search?${params.toString()}`);
+      print("student-output", { status, body });
+    }
+
+    async function createReservation() {
+      const { status, body } = await request("/api/reservations", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${studentToken}` },
+        body: JSON.stringify({
+          seatId: Number(document.getElementById("reserve-seat-id").value),
+          date: document.getElementById("search-date").value,
+          startTime: document.getElementById("search-start").value,
+          endTime: document.getElementById("search-end").value,
+        }),
+      });
+      print("student-output", { status, body });
+    }
+
+    async function loadCurrentReservations() {
+      const { status, body } = await request("/api/reservations/current", {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      });
+      print("student-output", { status, body });
+    }
+
+    async function cancelReservation() {
+      const reservationId = document.getElementById("cancel-reservation-id").value;
+      const { status, body } = await request(`/api/reservations/${reservationId}/cancel`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${studentToken}` },
+      });
+      print("student-output", { status, body });
+    }
+
+    async function adminLogin() {
+      const { status, body } = await request("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          username: document.getElementById("admin-username").value,
+          password: document.getElementById("admin-password").value,
+        }),
+      });
+      if (status === 200) adminToken = body.data.accessToken;
+      print("admin-output", { status, body, adminToken });
+    }
+
+    async function loadRooms() {
+      const { status, body } = await request("/api/admin/rooms", {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      print("admin-output", { status, body });
+    }
+
+    async function loadSeats() {
+      const { status, body } = await request("/api/admin/seats", {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      print("admin-output", { status, body });
+    }
+
+    async function createRoom() {
+      const { status, body } = await request("/api/admin/rooms", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          name: document.getElementById("room-name").value,
+          campus: document.getElementById("room-campus").value,
+          building: document.getElementById("room-building").value,
+          roomNo: document.getElementById("room-no").value,
+          openScope: document.getElementById("room-scope").value,
+        }),
+      });
+      print("admin-output", { status, body });
+    }
+
+    async function createSeat() {
+      const { status, body } = await request("/api/admin/seats", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+          roomId: Number(document.getElementById("seat-room-id").value),
+          seatNo: document.getElementById("seat-no").value,
+          nearPower: document.getElementById("seat-power").checked,
+          nearWindow: document.getElementById("seat-window").checked,
+        }),
+      });
+      print("admin-output", { status, body });
+    }
+  </script>
+</body>
+</html>

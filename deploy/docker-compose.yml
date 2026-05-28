@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    environment:
+      SEAT_REPOSITORY: sqlalchemy
+      DATABASE_URL: sqlite:////app/data/seat_reservation.db
+      ENABLE_SCHEDULER: "0"
+    ports:
+      - "8001:8001"
+    volumes:
+      - backend_data:/app/data
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  backend_data:

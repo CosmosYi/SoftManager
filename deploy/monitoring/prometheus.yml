@@ -1,0 +1,38 @@
+# Prometheus 配置
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # 座位预约系统后端
+  - job_name: 'seat-reservation-backend'
+    static_configs:
+      - targets: ['backend:8000']
+    metrics_path: '/metrics'
+
+  # Prometheus 自身监控
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Redis 监控（可选）
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    metrics_path: '/metrics'
+
+  # MySQL 监控（可选）
+  - job_name: 'mysql'
+    static_configs:
+      - targets: ['mysql:3306']
+    metrics_path: '/metrics'
+
+# 告警规则
+rule_files:
+  - '/etc/prometheus/alerts.yml'
+
+# Alertmanager 配置（可选）
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ['alertmanager:9093']
