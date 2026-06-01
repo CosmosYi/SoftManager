@@ -1,4 +1,6 @@
 import type {
+  AdminReservationItem,
+  AdminReservationPayload,
   AuditLogItem,
   CreateUserPayload,
   NotificationItem,
@@ -41,6 +43,11 @@ export const adminApi = {
   listParameters: (token: string) => request<Record<string, string>>('/api/admin/parameters', { token }),
   updateParameter: (token: string, key: string, value: string) =>
     request<Record<string, string>>(`/api/admin/parameters/${key}`, { method: 'PUT', token, body: { value } }),
+  listAdminReservations: (token: string) => request<AdminReservationItem[]>('/api/admin/reservations', { token }),
+  createAdminReservation: (token: string, payload: AdminReservationPayload) =>
+    request<AdminReservationItem>('/api/admin/reservations', { method: 'POST', token, body: payload }),
+  cancelAdminReservation: (token: string, reservationId: number) =>
+    request<AdminReservationItem>(`/api/admin/reservations/${reservationId}/cancel`, { method: 'POST', token }),
   generateSignCode: (token: string, roomId: number, date: string) =>
     request<SignCodeItem>('/api/admin/sign-codes', {
       method: 'POST',

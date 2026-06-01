@@ -46,6 +46,19 @@ export type ReservationItem = {
   status: string
 }
 
+export type AdminReservationItem = ReservationItem & {
+  studentName: string
+  username: string
+}
+
+export type AdminReservationPayload = {
+  studentId: number
+  seatId: number
+  date: string
+  startTime: string
+  endTime: string
+}
+
 export type RoomItem = {
   id: number
   name: string
