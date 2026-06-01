@@ -53,3 +53,13 @@ def test_backend_does_not_keep_legacy_service_or_route_modules() -> None:
     existing_paths = [path.relative_to(app_dir).as_posix() for path in unexpected_paths if path.exists()]
 
     assert existing_paths == []
+
+
+def test_alembic_env_uses_current_sqlalchemy_metadata() -> None:
+    backend_dir = Path(__file__).resolve().parents[1]
+    env_py = backend_dir / "alembic" / "env.py"
+
+    content = env_py.read_text(encoding="utf-8")
+
+    assert "from app.database import Base" not in content
+    assert "from app.infrastructure.persistence.sqlalchemy_repository import Base" in content
