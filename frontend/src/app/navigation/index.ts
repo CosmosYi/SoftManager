@@ -11,6 +11,7 @@ const items: NavigationItem[] = [
   { label: '开放规则', description: '维护自习室开放时间与状态', to: '/admin/opening-rules', roles: ['admin', 'sysadmin'], section: 'admin' },
   { label: '座位管理', description: '查看和维护座位信息', to: '/admin/seats', roles: ['admin', 'sysadmin'], section: 'admin' },
   { label: '预约管理', description: '查看预约记录并处理代预约和取消', to: '/admin/reservations', roles: ['admin', 'sysadmin'], section: 'admin' },
+  { label: '统计看板', description: '查看预约率、签到率和违约率', to: '/admin/stats', roles: ['admin', 'sysadmin'], section: 'admin' },
   { label: '通知管理', description: '查看预约提醒和迟到通知记录', to: '/admin/notifications', roles: ['admin', 'sysadmin'], section: 'admin' },
   { label: '审计日志', description: '查看关键管理动作和系统执行轨迹', to: '/admin/audit-logs', roles: ['admin', 'sysadmin'], section: 'admin' },
   { label: '违约记录', description: '生成签到码与处理未签到', to: '/admin/violations', roles: ['admin', 'sysadmin'], section: 'admin' },

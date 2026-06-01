@@ -665,6 +665,40 @@ def test_system_time_api_returns_current_time_snapshot() -> None:
     assert isinstance(payload["currentTime"], str)
 
 
+def test_stats_dashboard_includes_sign_in_rate() -> None:
+    client = make_client()
+    student_token = login(client, "student001", "pass123")
+    admin_token = login(client, "admin001", "admin123")
+    student_headers = {"Authorization": f"Bearer {student_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    reservation = client.post(
+        "/api/reservations",
+        json={
+            "seatId": 101,
+            "date": "2026-06-02",
+            "startTime": "18:00",
+            "endTime": "20:00",
+        },
+        headers=student_headers,
+    ).json()["data"]
+    code = client.post(
+        "/api/admin/sign-codes",
+        json={"roomId": 10, "date": "2026-06-02"},
+        headers=admin_headers,
+    ).json()["data"]["code"]
+    client.post(
+        f"/api/reservations/{reservation['reservationId']}/sign-in",
+        json={"code": code, "now": "2026-06-02T17:50:00"},
+        headers=student_headers,
+    )
+
+    response = client.get("/api/stats/dashboard", headers=admin_headers)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["signInRate"] == 100.0
+
+
 def test_auto_cancel_api_creates_violation_records() -> None:
     client = make_client()
     student_token = login(client, "student001", "pass123")

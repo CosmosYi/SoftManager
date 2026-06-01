@@ -68,6 +68,12 @@ export const appRoutes: RouteRecordRaw[] = [
     meta: { roles: ['admin', 'sysadmin'] },
   },
   {
+    path: '/admin/stats',
+    name: 'admin-stats',
+    component: () => import('../../modules/admin/pages/AdminStatsPage.vue'),
+    meta: { roles: ['admin', 'sysadmin'] },
+  },
+  {
     path: '/admin/audit-logs',
     name: 'admin-audit-logs',
     component: () => import('../../modules/admin/pages/AdminAuditLogsPage.vue'),

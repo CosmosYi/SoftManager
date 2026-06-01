@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { use } from 'echarts/core'
-import { OfficeBuilding, User, TrendCharts, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, OfficeBuilding, User, TrendCharts, WarningFilled } from '@element-plus/icons-vue'
 import { CanvasRenderer } from 'echarts/renderers'
 import { PieChart, BarChart, LineChart } from 'echarts/charts'
 import {
@@ -28,6 +28,7 @@ interface StatsData {
   occupiedSeats: number
   availableSeats: number
   reservationRate: number
+  signInRate: number
   violationRate: number
   dailyReservations: Array<{ date: string; count: number }>
   roomUsage: Array<{ name: string; value: number }>
@@ -219,6 +220,16 @@ const roomUsageOption = computed(() => ({
           <el-statistic title="违约率" :value="data.violationRate" suffix="%">
             <template #prefix>
               <el-icon color="#ef4444"><WarningFilled /></el-icon>
+            </template>
+          </el-statistic>
+        </el-card>
+      </el-col>
+
+      <el-col :xs="24" :sm="12" :md="6">
+        <el-card shadow="hover" class="stat-card">
+          <el-statistic title="签到率" :value="data.signInRate" suffix="%">
+            <template #prefix>
+              <el-icon color="#0ea5e9"><CircleCheck /></el-icon>
             </template>
           </el-statistic>
         </el-card>

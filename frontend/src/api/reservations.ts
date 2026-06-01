@@ -60,6 +60,7 @@ export const reservationApi = {
     occupiedSeats: number
     availableSeats: number
     reservationRate: number
+    signInRate: number
     violationRate: number
     dailyReservations: Array<{ date: string; count: number }>
     roomUsage: Array<{ name: string; value: number }>

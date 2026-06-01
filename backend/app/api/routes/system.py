@@ -34,6 +34,14 @@ def register_system_routes(app: FastAPI, context: RouteContext) -> None:
         violations = context.repo.list_violations()
         violation_rate = round((len(violations) / len(all_reservations) * 100) if all_reservations else 0, 1)
 
+        completed_reservations = [
+            reservation
+            for reservation in all_reservations
+            if reservation.status in ["SIGNED_IN", "NO_SHOW_CANCELLED", "CANCELLED_BY_STUDENT", "CANCELLED_BY_ADMIN"]
+        ]
+        signed_in_count = len([reservation for reservation in completed_reservations if reservation.status == "SIGNED_IN"])
+        sign_in_rate = round((signed_in_count / len(completed_reservations) * 100) if completed_reservations else 0, 1)
+
         room_usage: dict[str, int] = {}
         for reservation in current_reservations:
             room = context.repo.get_room(reservation.room_id)
@@ -58,6 +66,7 @@ def register_system_routes(app: FastAPI, context: RouteContext) -> None:
                 "occupiedSeats": occupied_seats,
                 "availableSeats": available_seats,
                 "reservationRate": reservation_rate,
+                "signInRate": sign_in_rate,
                 "violationRate": violation_rate,
                 "dailyReservations": daily_reservations,
                 "roomUsage": room_usage_list,
