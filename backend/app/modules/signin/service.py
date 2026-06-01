@@ -5,6 +5,7 @@ import random
 
 from loguru import logger
 
+from app.core.parameters import read_int_parameter
 from app.domain import Reservation, RoomSignCode, ViolationRecord
 from app.infrastructure.persistence.inmemory import InMemoryRepository
 from app.modules.reservation.service import ReservationError
@@ -40,8 +41,8 @@ class SignInService:
         if reservation.status != "PENDING_SIGN_IN":
             raise ReservationError("当前预约状态不可签到")
 
-        earliest = reservation.start_at - timedelta(minutes=self.sign_in_before_minutes)
-        latest = reservation.start_at + timedelta(minutes=self.auto_cancel_minutes)
+        earliest = reservation.start_at - timedelta(minutes=self._sign_in_before_minutes())
+        latest = reservation.start_at + timedelta(minutes=self._auto_cancel_minutes())
         if current_time < earliest or current_time > latest:
             raise ReservationError("当前不在签到时间窗口内")
 
@@ -86,9 +87,10 @@ class SignInService:
 
     def auto_cancel_no_show(self, now: datetime | None = None) -> list[Reservation]:
         current_time = now or self.now_provider()
+        auto_cancel_minutes = self._auto_cancel_minutes()
         cancelled: list[Reservation] = []
         for reservation in self.repo.list_pending_reservations():
-            if current_time <= reservation.start_at + timedelta(minutes=self.auto_cancel_minutes):
+            if current_time <= reservation.start_at + timedelta(minutes=auto_cancel_minutes):
                 continue
             updated = self.repo.cancel_reservation(reservation.id, "NO_SHOW_CANCELLED")
             if updated is None:
@@ -132,6 +134,12 @@ class SignInService:
 
     def list_violations(self):
         return self.repo.list_violations()
+
+    def _sign_in_before_minutes(self) -> int:
+        return read_int_parameter(self.repo, "sign_in_before_minutes", self.sign_in_before_minutes)
+
+    def _auto_cancel_minutes(self) -> int:
+        return read_int_parameter(self.repo, "auto_cancel_minutes", self.auto_cancel_minutes)
 
 
 __all__ = ["SignInService"]

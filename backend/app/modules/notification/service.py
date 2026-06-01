@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from app.core.parameters import read_int_parameter
 from app.domain import NotificationRecord
 from app.infrastructure.persistence.inmemory import InMemoryRepository
 
@@ -21,10 +22,12 @@ class NotificationService:
 
     def generate_due_notifications(self, now: datetime | None = None) -> list[NotificationRecord]:
         current_time = now or self.now_provider()
+        remind_before_minutes = self._remind_before_minutes()
+        late_remind_minutes = self._late_remind_minutes()
         created: list[NotificationRecord] = []
         for reservation in self.repo.list_pending_reservations():
-            before_time = reservation.start_at - timedelta(minutes=self.remind_before_minutes)
-            late_time = reservation.start_at + timedelta(minutes=self.late_remind_minutes)
+            before_time = reservation.start_at - timedelta(minutes=remind_before_minutes)
+            late_time = reservation.start_at + timedelta(minutes=late_remind_minutes)
             if current_time >= before_time and not self.repo.has_notification(reservation.id, "BEFORE_REMIND"):
                 created.append(
                     self.repo.create_notification(
@@ -66,6 +69,12 @@ class NotificationService:
         notification_type: str | None = None,
     ) -> list[NotificationRecord]:
         return self.repo.list_all_notifications(receiver_id=receiver_id, notification_type=notification_type)
+
+    def _remind_before_minutes(self) -> int:
+        return read_int_parameter(self.repo, "remind_before_minutes", self.remind_before_minutes)
+
+    def _late_remind_minutes(self) -> int:
+        return read_int_parameter(self.repo, "late_remind_minutes", self.late_remind_minutes)
 
 
 __all__ = ["NotificationService"]

@@ -20,7 +20,7 @@ def test_search_seats_api_returns_available_seats() -> None:
     response = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "start_time": "18:00",
             "end_time": "20:00",
             "near_power": True,
@@ -60,7 +60,7 @@ def test_create_reservation_api_rejects_conflict() -> None:
 
     payload = {
         "seatId": 101,
-        "date": "2026-05-01",
+        "date": "2026-06-02",
         "startTime": "18:00",
         "endTime": "20:00",
     }
@@ -99,7 +99,7 @@ def test_search_seats_api_requires_authentication() -> None:
     response = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -117,7 +117,7 @@ def test_create_reservation_api_requires_authentication() -> None:
         json={
             "studentId": 1,
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -136,7 +136,7 @@ def test_create_reservation_api_ignores_spoofed_student_id() -> None:
         json={
             "studentId": 2,
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -166,7 +166,7 @@ def test_current_reservation_and_cancel_flow() -> None:
 
     create_payload = {
         "seatId": 101,
-        "date": "2026-05-01",
+        "date": "2026-06-02",
         "startTime": "18:00",
         "endTime": "20:00",
     }
@@ -193,7 +193,7 @@ def test_reservation_history_includes_cancelled_records() -> None:
         "/api/reservations",
         json={
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -369,7 +369,7 @@ def test_admin_can_manage_room_opening_rule_and_status() -> None:
     seats = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "start_time": "18:00",
             "end_time": "19:00",
         },
@@ -426,7 +426,7 @@ def test_admin_can_disable_seat_and_disabled_seat_is_not_searchable() -> None:
     seats = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "start_time": "18:00",
             "end_time": "20:00",
             "near_power": True,
@@ -632,7 +632,7 @@ def test_sign_in_and_violation_api_flow() -> None:
         "/api/reservations",
         json={
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -640,13 +640,13 @@ def test_sign_in_and_violation_api_flow() -> None:
     ).json()["data"]
     code = client.post(
         "/api/admin/sign-codes",
-        json={"roomId": 10, "date": "2026-05-01"},
+        json={"roomId": 10, "date": "2026-06-02"},
         headers=admin_headers,
     ).json()["data"]["code"]
 
     signed = client.post(
         f"/api/reservations/{reservation['reservationId']}/sign-in",
-        json={"code": code, "now": "2026-05-01T17:50:00"},
+        json={"code": code, "now": "2026-06-02T17:50:00"},
         headers=student_headers,
     )
 
@@ -710,7 +710,7 @@ def test_auto_cancel_api_creates_violation_records() -> None:
         "/api/reservations",
         json={
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -719,7 +719,7 @@ def test_auto_cancel_api_creates_violation_records() -> None:
 
     cancelled = client.post(
         "/api/admin/tasks/auto-cancel",
-        json={"now": "2026-05-01T18:16:00"},
+        json={"now": "2026-06-02T18:16:00"},
         headers=admin_headers,
     )
     violations = client.get("/api/admin/violations", headers=admin_headers)
@@ -741,7 +741,7 @@ def test_notification_api_generates_and_lists_reminders() -> None:
         "/api/reservations",
         json={
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -750,7 +750,7 @@ def test_notification_api_generates_and_lists_reminders() -> None:
 
     generated = client.post(
         "/api/admin/tasks/reminders",
-        json={"now": "2026-05-01T17:45:00"},
+        json={"now": "2026-06-02T17:45:00"},
         headers=admin_headers,
     )
     notifications = client.get("/api/notifications", headers=student_headers)
@@ -772,7 +772,7 @@ def test_admin_can_list_all_notifications() -> None:
         "/api/reservations",
         json={
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "startTime": "18:00",
             "endTime": "20:00",
         },
@@ -780,7 +780,7 @@ def test_admin_can_list_all_notifications() -> None:
     )
     client.post(
         "/api/admin/tasks/reminders",
-        json={"now": "2026-05-01T18:10:00"},
+        json={"now": "2026-06-02T18:10:00"},
         headers=admin_headers,
     )
 
@@ -930,7 +930,7 @@ def test_assistant_chat_api_supports_keyword_fallback() -> None:
 
     response = client.post(
         "/api/assistant/chat",
-        json={"message": "今天晚上还有空座吗"},
+        json={"message": "明天晚上还有空座吗"},
         headers=headers,
     )
 

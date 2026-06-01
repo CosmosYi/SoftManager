@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from loguru import logger
 
+from app.core.parameters import read_int_parameter
 from app.domain import ENABLED, Reservation, ReservationSlot, Seat
 from app.infrastructure.persistence.inmemory import InMemoryRepository
 
@@ -218,8 +219,9 @@ class ReservationService:
 
     def _validate_duration(self, start_at: datetime, end_at: datetime) -> None:
         duration = end_at - start_at
-        if duration > timedelta(hours=self.max_reservation_hours):
-            raise ReservationError(f"单次预约不能超过 {self.max_reservation_hours} 小时")
+        max_reservation_hours = read_int_parameter(self.repo, "max_reservation_hours", self.max_reservation_hours)
+        if duration > timedelta(hours=max_reservation_hours):
+            raise ReservationError(f"单次预约不能超过 {max_reservation_hours} 小时")
 
     def _validate_not_in_past(self, start_at: datetime) -> None:
         if start_at < self.now_provider():
