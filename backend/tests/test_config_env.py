@@ -43,3 +43,31 @@ def test_environment_variables_override_env_files(monkeypatch, tmp_path) -> None
 
     assert settings.session_ttl_minutes == 30
     assert settings.jwt_secret == "override-secret"
+
+
+def test_load_settings_discovers_parent_env_when_running_from_backend(tmp_path, monkeypatch) -> None:
+    repo_root = tmp_path / "repo"
+    backend_dir = repo_root / "backend"
+    backend_dir.mkdir(parents=True)
+    (repo_root / ".env.dev").write_text(
+        "\n".join(
+            [
+                "DATABASE_URL=sqlite:///./from-root-env.db",
+                "ENABLE_SCHEDULER=0",
+                "SESSION_TTL_MINUTES=77",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.chdir(backend_dir)
+    monkeypatch.setenv("APP_ENV", "dev")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("ENABLE_SCHEDULER", raising=False)
+    monkeypatch.delenv("SESSION_TTL_MINUTES", raising=False)
+
+    settings = load_settings()
+
+    assert settings.database_url == "sqlite:///./from-root-env.db"
+    assert settings.enable_scheduler is False
+    assert settings.session_ttl_minutes == 77

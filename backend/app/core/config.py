@@ -18,6 +18,18 @@ def _read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
+def _has_env_file(path: Path, app_env: str) -> bool:
+    return (path / ".env").exists() or (path / f".env.{app_env}").exists()
+
+
+def _default_env_dir(current_dir: Path, app_env: str) -> Path:
+    if _has_env_file(current_dir, app_env):
+        return current_dir
+    if current_dir.name == "backend" and _has_env_file(current_dir.parent, app_env):
+        return current_dir.parent
+    return current_dir
+
+
 @dataclass(frozen=True)
 class Settings:
     app_env: str = "dev"
@@ -41,8 +53,9 @@ def load_settings(
     auto_seed_demo_data: bool | None = None,
     base_dir: str | Path | None = None,
 ) -> Settings:
-    root_dir = Path(base_dir) if base_dir is not None else Path.cwd()
     app_env = os.getenv("APP_ENV", "dev")
+    cwd = Path(base_dir) if base_dir is not None else Path.cwd()
+    root_dir = cwd if base_dir is not None else _default_env_dir(cwd, app_env)
     file_values = {
         **_read_env_file(root_dir / ".env"),
         **_read_env_file(root_dir / f".env.{app_env}"),
