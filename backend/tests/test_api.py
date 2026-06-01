@@ -34,6 +34,26 @@ def test_search_seats_api_returns_available_seats() -> None:
     assert body["data"][0]["seatNo"] == "A-01"
 
 
+def test_search_seats_api_filters_by_campus_and_room() -> None:
+    client = make_client()
+    token = login(client, "student001", "pass123")
+
+    response = client.get(
+        "/api/seats/search",
+        params={
+            "date": "2026-06-02",
+            "start_time": "18:00",
+            "end_time": "20:00",
+            "campus": "主校区",
+            "room_id": 20,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert [item["seatNo"] for item in response.json()["data"]] == ["S-01"]
+
+
 def test_create_reservation_api_rejects_conflict() -> None:
     client = make_client()
     token = login(client, "student001", "pass123")

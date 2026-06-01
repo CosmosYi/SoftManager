@@ -35,6 +35,8 @@ class ReservationService:
         end_at: datetime,
         near_power: bool | None = None,
         near_window: bool | None = None,
+        campus: str | None = None,
+        room_id: int | None = None,
     ) -> list[Seat]:
         self._validate_student(student_id)
         self._validate_time_range(start_at, end_at)
@@ -59,6 +61,10 @@ class ReservationService:
 
             room = rooms.get(seat.room_id)
             if not room or room.status != ENABLED:
+                continue
+            if campus and room.campus != campus:
+                continue
+            if room_id is not None and room.id != room_id:
                 continue
             if room.open_scope != "ALL" and room.owner_department_id != user.department_id:
                 continue

@@ -28,6 +28,20 @@ def test_search_available_seats_filters_by_power_and_time() -> None:
     assert [seat.seat_no for seat in seats] == ["A-01"]
 
 
+def test_search_available_seats_filters_by_campus_and_room() -> None:
+    service = make_service()
+
+    seats = service.search_available_seats(
+        student_id=1,
+        start_at=datetime(2026, 6, 2, 18, 0),
+        end_at=datetime(2026, 6, 2, 20, 0),
+        campus="主校区",
+        room_id=20,
+    )
+
+    assert [seat.seat_no for seat in seats] == ["S-01"]
+
+
 def test_create_reservation_rejects_duration_over_four_hours() -> None:
     service = make_service()
 

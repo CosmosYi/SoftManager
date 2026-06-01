@@ -29,12 +29,22 @@ def register_reservation_routes(app: FastAPI, context: RouteContext) -> None:
         end_time: time = Query(alias="end_time", description="结束时间，格式：HH:MM"),
         near_power: bool | None = Query(default=None, description="是否靠近电源"),
         near_window: bool | None = Query(default=None, description="是否靠近窗户"),
+        campus: str | None = Query(default=None, description="校区"),
+        room_id: int | None = Query(default=None, description="自习室 ID"),
         authorization: str | None = Header(default=None, alias="Authorization"),
     ) -> ApiResponse:
         student_id = context.current_user(authorization).id
         start_at = datetime.combine(reservation_date, start_time)
         end_at = datetime.combine(reservation_date, end_time)
-        seats = context.reservation_service.search_available_seats(student_id, start_at, end_at, near_power, near_window)
+        seats = context.reservation_service.search_available_seats(
+            student_id,
+            start_at,
+            end_at,
+            near_power,
+            near_window,
+            campus=campus,
+            room_id=room_id,
+        )
 
         result = []
         for seat in seats:
