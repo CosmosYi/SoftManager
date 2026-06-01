@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.database import (
+from app.infrastructure.persistence.sqlalchemy_repository import (
     Base,
     OpeningRuleModel,
     SeatModel,
@@ -21,7 +21,7 @@ from app.database import (
     UserModel,
 )
 from app.domain import ENABLED
-from app.security import hash_password
+from app.infrastructure.security.jwt import hash_password
 
 
 def init_test_data(database_url: str = "sqlite:///./seat_reservation.db"):

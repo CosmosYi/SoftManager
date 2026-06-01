@@ -63,3 +63,29 @@ def test_alembic_env_uses_current_sqlalchemy_metadata() -> None:
 
     assert "from app.database import Base" not in content
     assert "from app.infrastructure.persistence.sqlalchemy_repository import Base" in content
+
+
+def test_operational_scripts_do_not_import_legacy_backend_modules() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    script_paths = [
+        repo_root / "scripts" / "seed_demo_data.py",
+        repo_root / "backend" / "scripts" / "init_test_data.py",
+        repo_root / "scripts" / "pre-deploy-check.sh",
+    ]
+    legacy_imports = [
+        "from app.database",
+        "import app.database",
+        "from app.security",
+        "import app.security",
+        "from app.services",
+        "import app.services",
+    ]
+
+    offenders: list[str] = []
+    for path in script_paths:
+        content = path.read_text(encoding="utf-8")
+        for legacy_import in legacy_imports:
+            if legacy_import in content:
+                offenders.append(f"{path.relative_to(repo_root).as_posix()}: {legacy_import}")
+
+    assert offenders == []

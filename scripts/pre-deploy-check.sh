@@ -54,7 +54,7 @@ fi
 echo ""
 echo "[3/5] 检查数据库连接..."
 if python -c "
-from app.database import create_sqlalchemy_repository
+from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository
 try:
     repo = create_sqlalchemy_repository('$DATABASE_URL')
     print('✅ 数据库连接正常')

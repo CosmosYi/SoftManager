@@ -13,9 +13,9 @@ sys.path.insert(0, str(backend_dir))
 
 from datetime import datetime, timedelta, time
 from app.core.config import load_settings
-from app.database import create_sqlalchemy_repository
 from app.domain import User, StudyRoom, Seat, OpeningRule
-from app.security import hash_password
+from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository
+from app.infrastructure.security.jwt import hash_password
 
 def seed_demo_data():
     """生成演示数据"""
@@ -189,7 +189,7 @@ def seed_demo_data():
     print("\n💺 创建座位...")
 
     seat_count = 0
-  n created_rooms:
+    for room in created_rooms:
         # 每个自习室创建20个座位
         for i in range(1, 21):
             try:
@@ -211,7 +211,7 @@ def seed_demo_data():
     # 4. 创建一些历史预约（用于演示）
     print("\n📅 创建历史预约记录...")
 
-    from app.services import ReservationService
+    from app.modules.reservation.service import ReservationService
     from app.core.container import ServiceContainer
 
     container = ServiceContainer(repo, settings)
