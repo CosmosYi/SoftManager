@@ -497,7 +497,7 @@ from pathlib import Path
 backend_dir = Path(__file__).parent.parent / "backend"
 sys.path.insert(0, str(backend_dir))
 
-from app.database import create_sqlalchemy_repository
+from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository
 
 # 源数据库（SQLite）
 source_repo = create_sqlalchemy_repository("sqlite:///./seat_reservation.db")

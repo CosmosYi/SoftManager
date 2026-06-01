@@ -394,7 +394,7 @@ curl -f http://localhost:5173 || echo "❌ 前端服务未运行"
 
 echo "=== 检查数据库 ==="
 cd backend
-python -c "from app.database import engine; engine.connect()" && echo "✅ 数据库连接正常" || echo "❌ 数据库连接失败"
+python -c "from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository; create_sqlalchemy_repository('sqlite:///./seat_reservation.db')" && echo "✅ 数据库连接正常" || echo "❌ 数据库连接失败"
 
 echo "=== 检查Redis ==="
 redis-cli ping && echo "✅ Redis正常" || echo "❌ Redis未运行"
