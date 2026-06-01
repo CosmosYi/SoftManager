@@ -10,10 +10,21 @@ import type { SeatSearchItem } from '../../types/api'
 
 const auth = useAuthStore()
 const route = useRoute()
+
+function todayString() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 const filters = ref({
-  date: '2026-05-01',
+  date: todayString(),
   startTime: '18:00',
   endTime: '20:00',
+  campus: '',
+  roomId: undefined as number | undefined,
   nearPower: false,
   nearWindow: false,
 })
@@ -31,6 +42,8 @@ async function search() {
       filters.value.endTime,
       filters.value.nearPower,
       filters.value.nearWindow,
+      filters.value.campus || undefined,
+      filters.value.roomId,
     )
     ElMessage.success(`找到 ${seats.value.length} 个可用座位`)
   } catch (err) {
@@ -58,6 +71,8 @@ onMounted(() => {
   if (typeof route.query.date === 'string') filters.value.date = route.query.date
   if (typeof route.query.startTime === 'string') filters.value.startTime = route.query.startTime
   if (typeof route.query.endTime === 'string') filters.value.endTime = route.query.endTime
+  if (typeof route.query.campus === 'string') filters.value.campus = route.query.campus
+  if (typeof route.query.roomId === 'string') filters.value.roomId = Number(route.query.roomId)
   if (typeof route.query.preferredSeatId === 'string') preferredSeatId.value = Number(route.query.preferredSeatId)
   if (route.query.date || route.query.startTime || route.query.endTime) {
     search()
@@ -102,6 +117,25 @@ onMounted(() => {
                 placeholder="选择结束时间"
                 format="HH:mm"
                 value-format="HH:mm"
+                style="width: 100%;"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="20">
+          <el-col :span="8">
+            <el-form-item label="校区">
+              <el-input v-model="filters.campus" placeholder="如：主校区" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="自习室 ID">
+              <el-input-number
+                v-model="filters.roomId"
+                :min="1"
+                placeholder="输入自习室 ID"
+                clearable
                 style="width: 100%;"
               />
             </el-form-item>

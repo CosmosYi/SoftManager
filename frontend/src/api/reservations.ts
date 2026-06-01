@@ -9,6 +9,8 @@ export const reservationApi = {
     endTime: string,
     nearPower: boolean,
     nearWindow: boolean,
+    campus?: string,
+    roomId?: number,
   ) => {
     // 确保时间格式包含秒数 (HH:mm:ss)
     const normalizeTime = (time: string) => time.length === 5 ? `${time}:00` : time
@@ -20,6 +22,8 @@ export const reservationApi = {
         end_time: normalizeTime(endTime),
         near_power: nearPower || undefined,
         near_window: nearWindow || undefined,
+        campus,
+        room_id: roomId,
       },
     })
   },
