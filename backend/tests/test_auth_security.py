@@ -22,7 +22,7 @@ def test_seeded_users_store_hashed_passwords() -> None:
 def test_expired_session_is_rejected() -> None:
     repo = InMemoryRepository()
     seed_repository(repo)
-    fixed_now = datetime(2026, 5, 1, 12, 0)
+    fixed_now = datetime(2026, 6, 2, 12, 0)
     auth_service = AuthService(repo, session_ttl_minutes=-1, now_provider=lambda: fixed_now)
 
     token, _ = auth_service.login("student001", "pass123")
@@ -37,7 +37,7 @@ def test_expired_session_is_rejected() -> None:
 def test_tampered_jwt_is_rejected() -> None:
     repo = InMemoryRepository()
     seed_repository(repo)
-    auth_service = AuthService(repo, jwt_secret="test-secret", now_provider=lambda: datetime(2026, 5, 1, 12, 0))
+    auth_service = AuthService(repo, jwt_secret="test-secret", now_provider=lambda: datetime(2026, 6, 2, 12, 0))
 
     token, _ = auth_service.login("student001", "pass123")
     header, payload, signature = token.split(".")
@@ -59,8 +59,8 @@ def test_sqlalchemy_repository_unique_slot_constraint_protects_conflict(tmp_path
     first = service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2026, 6, 2, 18, 0),
+        end_at=datetime(2026, 6, 2, 20, 0),
     )
     assert first.id == 1
 
@@ -70,8 +70,8 @@ def test_sqlalchemy_repository_unique_slot_constraint_protects_conflict(tmp_path
         service.create_reservation(
             student_id=1,
             seat_id=101,
-            start_at=datetime(2026, 5, 1, 18, 0),
-            end_at=datetime(2026, 5, 1, 20, 0),
+            start_at=datetime(2026, 6, 2, 18, 0),
+            end_at=datetime(2026, 6, 2, 20, 0),
         )
 
     assert exc_info.value.status_code == 409

@@ -27,7 +27,7 @@ def test_complete_reservation_flow(client, student_token):
     response = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "start_time": "18:00",
             "end_time": "20:00",
             "near_power": True,
@@ -44,7 +44,7 @@ def test_complete_reservation_flow(client, student_token):
         "/api/reservations",
         json={
             "seat_id": seat_id,
-            "date": "2026-05-01",
+            "date": "2026-06-02",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -68,7 +68,7 @@ def test_complete_reservation_flow(client, student_token):
 
     response = client.post(
         "/api/admin/sign-codes",
-        json={"room_id": 10, "sign_date": "2026-05-01"},
+        json={"room_id": 10, "sign_date": "2026-06-02"},
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -77,7 +77,7 @@ def test_complete_reservation_flow(client, student_token):
     # 5. 签到
     response = client.post(
         f"/api/reservations/{reservation_id}/sign-in",
-        json={"code": sign_code, "now": "2026-05-01T18:00:00"},
+        json={"code": sign_code, "now": "2026-06-02T18:00:00"},
         headers=headers,
     )
     assert response.status_code == 200
@@ -100,7 +100,7 @@ def test_reservation_conflict_prevention(client, student_token):
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-05-02",
+            "date": "2026-06-03",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -113,7 +113,7 @@ def test_reservation_conflict_prevention(client, student_token):
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-05-02",
+            "date": "2026-06-03",
             "start_time": "19:00",
             "end_time": "21:00",
         },
@@ -134,7 +134,7 @@ def test_auto_cancel_and_violation_flow(client):
         "/api/reservations",
         json={
             "seat_id": 102,
-            "date": "2026-05-03",
+            "date": "2026-06-04",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -150,7 +150,7 @@ def test_auto_cancel_and_violation_flow(client):
 
     response = client.post(
         "/api/admin/tasks/auto-cancel",
-        json={"now": "2026-05-03T18:20:00"},  # 超过 15 分钟
+        json={"now": "2026-06-04T18:20:00"},  # 超过 15 分钟
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -178,7 +178,7 @@ def test_notification_generation(client):
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-05-04",
+            "date": "2026-06-05",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -193,7 +193,7 @@ def test_notification_generation(client):
     # 预约前 15 分钟提醒
     response = client.post(
         "/api/admin/tasks/reminders",
-        json={"now": "2026-05-04T17:45:00"},
+        json={"now": "2026-06-05T17:45:00"},
         headers=admin_headers,
     )
     assert response.status_code == 200

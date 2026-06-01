@@ -16,8 +16,8 @@ def test_concurrent_reservation_conflict():
     service = container.reservation_service
 
     # 准备测试数据
-    start_at = datetime(2026, 5, 1, 18, 0)
-    end_at = datetime(2026, 5, 1, 20, 0)
+    start_at = datetime(2026, 6, 2, 18, 0)
+    end_at = datetime(2026, 6, 2, 20, 0)
     seat_id = 101
     student_ids = [1, 2]  # 两个学生同时预约
 
@@ -48,8 +48,8 @@ def test_concurrent_reservation_different_seats():
     container = build_container(settings.repository_mode, settings.database_url, auto_seed_demo_data=True)
     service = container.reservation_service
 
-    start_at = datetime(2026, 5, 1, 18, 0)
-    end_at = datetime(2026, 5, 1, 20, 0)
+    start_at = datetime(2026, 6, 2, 18, 0)
+    end_at = datetime(2026, 6, 2, 20, 0)
 
     def try_reserve(student_id: int, seat_id: int) -> bool:
         try:
@@ -78,8 +78,8 @@ def test_database_unique_constraint_prevents_duplicate_slots():
 
     from app.domain import Reservation, ReservationSlot
 
-    start_at = datetime(2026, 5, 1, 18, 0)
-    end_at = datetime(2026, 5, 1, 19, 0)
+    start_at = datetime(2026, 6, 2, 18, 0)
+    end_at = datetime(2026, 6, 2, 19, 0)
 
     # 创建第一个预约
     reservation1 = Reservation(

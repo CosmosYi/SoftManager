@@ -4,12 +4,20 @@ import os
 import signal
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
+
+import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PORT_GUARD = REPO_ROOT / "scripts" / "dev" / "port_guard.sh"
+
+
+def _require_posix_port_tools() -> None:
+    if os.name == "nt":
+        pytest.skip("port_guard.sh relies on POSIX lsof/kill behavior")
 
 
 def _free_port() -> int:
@@ -29,12 +37,18 @@ def _wait_until_listening(port: int, timeout: float = 5.0) -> None:
 
 
 def _start_http_server(port: int) -> subprocess.Popen[str]:
+    process_kwargs = {}
+    if os.name == "nt":
+        process_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        process_kwargs["preexec_fn"] = os.setsid
+
     process = subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--bind", "127.0.0.1"],
+        [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         text=True,
-        preexec_fn=os.setsid,
+        **process_kwargs,
     )
     _wait_until_listening(port)
     return process
@@ -43,16 +57,20 @@ def _start_http_server(port: int) -> subprocess.Popen[str]:
 def _stop_process(process: subprocess.Popen[str]) -> None:
     if process.poll() is not None:
         return
-    os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+    if os.name == "nt":
+        process.terminate()
+    else:
+        os.killpg(os.getpgid(process.pid), signal.SIGTERM)
     process.wait(timeout=5)
 
 
 def test_port_guard_kills_matching_process() -> None:
+    _require_posix_port_tools()
     port = _free_port()
     server = _start_http_server(port)
     try:
         result = subprocess.run(
-            ["bash", str(PORT_GUARD), str(port)],
+            ["bash", "./scripts/dev/port_guard.sh", str(port)],
             capture_output=True,
             text=True,
             check=False,
@@ -66,11 +84,12 @@ def test_port_guard_kills_matching_process() -> None:
 
 
 def test_port_guard_kills_unexpected_process_too() -> None:
+    _require_posix_port_tools()
     port = _free_port()
     server = _start_http_server(port)
     try:
         result = subprocess.run(
-            ["bash", str(PORT_GUARD), str(port)],
+            ["bash", "./scripts/dev/port_guard.sh", str(port)],
             capture_output=True,
             text=True,
             check=False,

@@ -76,7 +76,7 @@ def test_cache_keys():
     assert CacheKeys.rooms_list() == "rooms:list"
     assert CacheKeys.seat(101) == "seat:101"
     assert CacheKeys.user_permissions(1) == "user:1:permissions"
-    assert CacheKeys.available_seats("2026-05-01", "18:00", "20:00") == "seats:available:2026-05-01:18:00:20:00"
+    assert CacheKeys.available_seats("2026-06-02", "18:00", "20:00") == "seats:available:2026-06-02:18:00:20:00"
 
 
 class FakeCache:

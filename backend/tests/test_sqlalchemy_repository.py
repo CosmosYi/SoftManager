@@ -24,8 +24,8 @@ def test_sqlalchemy_repository_persists_reservations_across_instances(tmp_path) 
     reservation = reservation_service.create_reservation(
         student_id=user.id,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2026, 6, 2, 18, 0),
+        end_at=datetime(2026, 6, 2, 20, 0),
     )
 
     assert token
@@ -50,10 +50,10 @@ def test_sqlalchemy_repository_persists_violation_records(tmp_path) -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2026, 6, 2, 18, 0),
+        end_at=datetime(2026, 6, 2, 20, 0),
     )
-    sign_service.auto_cancel_no_show(now=datetime(2026, 5, 1, 18, 16))
+    sign_service.auto_cancel_no_show(now=datetime(2026, 6, 2, 18, 16))
 
     reopened = create_sqlalchemy_repository(database_url)
     reopened_sign_service = SignInService(reopened)
@@ -72,10 +72,10 @@ def test_sqlalchemy_repository_persists_notifications(tmp_path) -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2026, 6, 2, 18, 0),
+        end_at=datetime(2026, 6, 2, 20, 0),
     )
-    notification_service.generate_due_notifications(now=datetime(2026, 5, 1, 17, 45))
+    notification_service.generate_due_notifications(now=datetime(2026, 6, 2, 17, 45))
 
     reopened = create_sqlalchemy_repository(database_url)
     reopened_service = NotificationService(reopened)

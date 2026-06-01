@@ -12,7 +12,7 @@ def test_scheduler_registers_reminder_and_auto_cancel_jobs() -> None:
     scheduler = create_background_scheduler(
         notification_service=NotificationService(repo),
         sign_in_service=SignInService(repo),
-        now_provider=lambda: datetime(2026, 5, 1, 18, 16),
+        now_provider=lambda: datetime(2026, 6, 2, 18, 16),
     )
 
     job_ids = {job.id for job in scheduler.get_jobs()}
