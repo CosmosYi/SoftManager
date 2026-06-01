@@ -329,6 +329,9 @@ class InMemoryRepository:
             key=lambda item: item.start_at,
         )
 
+    def list_reservations(self) -> list[Reservation]:
+        return sorted(self.data.reservations.values(), key=lambda item: item.start_at, reverse=True)
+
     def get_reservation(self, reservation_id: int) -> Reservation | None:
         return self.data.reservations.get(reservation_id)
 

@@ -166,6 +166,30 @@ class AdminService:
             "status": rule.status,
         }
 
+    def list_reservations(self) -> list:
+        return self.repo.list_reservations()
+
+    def create_reservation_for_student(
+        self,
+        reservation_service,
+        student_id: int,
+        seat_id: int,
+        start_at,
+        end_at,
+    ):
+        return reservation_service.create_reservation(student_id, seat_id, start_at, end_at)
+
+    def cancel_reservation_for_student(self, reservation_id: int):
+        reservation = self.repo.get_reservation(reservation_id)
+        if reservation is None:
+            raise ReservationError("预约不存在", 404)
+        if reservation.status not in ("PENDING_SIGN_IN", "SIGNED_IN"):
+            raise ReservationError("当前预约状态不可取消", 400)
+        cancelled = self.repo.cancel_reservation(reservation_id, "CANCELLED_BY_ADMIN")
+        if cancelled is None:
+            raise ReservationError("预约不存在", 404)
+        return cancelled
+
     def create_seat(self, room_id: int, seat_no: str, near_power: bool, near_window: bool, status: str = ENABLED) -> Seat:
         room = self.repo.get_room(room_id)
         if room is None:

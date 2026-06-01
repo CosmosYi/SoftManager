@@ -518,6 +518,58 @@ def test_admin_can_change_seat_lifecycle_status() -> None:
     assert enabled.json()["data"]["status"] == "ENABLED"
 
 
+def test_admin_can_list_reservations_with_sign_in_status() -> None:
+    client = make_client()
+    student_token = login(client, "student001", "pass123")
+    admin_token = login(client, "admin001", "admin123")
+
+    client.post(
+        "/api/reservations",
+        json={
+            "seatId": 101,
+            "date": "2026-06-02",
+            "startTime": "18:00",
+            "endTime": "20:00",
+        },
+        headers={"Authorization": f"Bearer {student_token}"},
+    )
+
+    response = client.get("/api/admin/reservations", headers={"Authorization": f"Bearer {admin_token}"})
+
+    assert response.status_code == 200
+    row = response.json()["data"][0]
+    assert row["studentId"] == 1
+    assert row["studentName"] == "学生甲"
+    assert row["status"] == "PENDING_SIGN_IN"
+
+
+def test_admin_can_create_and_cancel_reservation_for_student() -> None:
+    client = make_client()
+    admin_token = login(client, "admin001", "admin123")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    created = client.post(
+        "/api/admin/reservations",
+        json={
+            "studentId": 2,
+            "seatId": 102,
+            "date": "2026-06-02",
+            "startTime": "18:00",
+            "endTime": "20:00",
+        },
+        headers=headers,
+    )
+
+    assert created.status_code == 200
+    reservation_id = created.json()["data"]["reservationId"]
+    assert created.json()["data"]["studentId"] == 2
+
+    cancelled = client.post(f"/api/admin/reservations/{reservation_id}/cancel", headers=headers)
+
+    assert cancelled.status_code == 200
+    assert cancelled.json()["data"]["status"] == "CANCELLED_BY_ADMIN"
+
+
 def test_admin_can_list_and_update_opening_rules() -> None:
     client = make_client()
     admin_token = login(client, "admin001", "admin123")

@@ -5,9 +5,11 @@ from datetime import datetime
 from fastapi import FastAPI, Header, Query
 
 from app.api.schemas import (
+    AdminReservationItem,
     ApiResponse,
     AuditLogItem,
     AutoCancelRequest,
+    CreateReservationRequest,
     CreateRoomRequest,
     CreateSeatRequest,
     CreateUserRequest,
@@ -28,9 +30,31 @@ from app.api.schemas import (
     ViolationItem,
 )
 from app.api.route_context import RouteContext
+from app.modules.reservation.service import ReservationError
 
 
 def register_admin_routes(app: FastAPI, context: RouteContext) -> None:
+    def to_admin_reservation_item(item) -> AdminReservationItem:
+        user = context.repo.get_user(item.student_id)
+        seat = context.repo.get_seat(item.seat_id)
+        room = context.repo.get_room(item.room_id)
+        return AdminReservationItem(
+            reservationId=item.id,
+            studentId=item.student_id,
+            studentName=user.real_name if user else "",
+            username=user.username if user else "",
+            seatId=item.seat_id,
+            seatNo=seat.seat_no if seat else "",
+            roomId=item.room_id,
+            roomName=room.name if room else "",
+            campus=room.campus if room else "",
+            building=room.building if room else "",
+            roomNo=room.room_no if room else "",
+            startTime=item.start_at,
+            endTime=item.end_at,
+            status=item.status,
+        )
+
     @app.get("/api/admin/rooms", response_model=ApiResponse)
     def admin_rooms(authorization: str | None = Header(default=None, alias="Authorization")) -> ApiResponse:
         context.require_permission(authorization, "room:view")
@@ -271,6 +295,39 @@ def register_admin_routes(app: FastAPI, context: RouteContext) -> None:
         updated = context.admin_service.update_system_parameter(key, payload.value)
         context.record_audit(actor.id, "SYSTEM_PARAMETER_UPDATED", "system_parameter", 0, f"{key}={payload.value}")
         return ApiResponse(message="更新成功", data=updated)
+
+    @app.get("/api/admin/reservations", response_model=ApiResponse)
+    def admin_reservations(authorization: str | None = Header(default=None, alias="Authorization")) -> ApiResponse:
+        context.require_permission(authorization, "reservation:view")
+        return ApiResponse(data=[to_admin_reservation_item(item).model_dump() for item in context.admin_service.list_reservations()])
+
+    @app.post("/api/admin/reservations", response_model=ApiResponse)
+    def admin_create_reservation(
+        payload: CreateReservationRequest,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+    ) -> ApiResponse:
+        actor = context.require_permission(authorization, "reservation:operate")
+        if payload.student_id is None:
+            raise ReservationError("缺少学生 ID")
+        reservation = context.admin_service.create_reservation_for_student(
+            context.reservation_service,
+            payload.student_id,
+            payload.seat_id,
+            payload.start_at(),
+            payload.end_at(),
+        )
+        context.record_audit(actor.id, "ADMIN_RESERVATION_CREATED", "reservation", reservation.id, f"代预约学生 {payload.student_id}")
+        return ApiResponse(message="代预约成功", data=to_admin_reservation_item(reservation).model_dump())
+
+    @app.post("/api/admin/reservations/{reservation_id}/cancel", response_model=ApiResponse)
+    def admin_cancel_reservation(
+        reservation_id: int,
+        authorization: str | None = Header(default=None, alias="Authorization"),
+    ) -> ApiResponse:
+        actor = context.require_permission(authorization, "reservation:operate")
+        reservation = context.admin_service.cancel_reservation_for_student(reservation_id)
+        context.record_audit(actor.id, "ADMIN_RESERVATION_CANCELLED", "reservation", reservation.id, "管理员取消预约")
+        return ApiResponse(message="取消成功", data=to_admin_reservation_item(reservation).model_dump())
 
     @app.post("/api/admin/sign-codes", response_model=ApiResponse)
     def admin_generate_sign_code(

@@ -72,6 +72,11 @@ class ReservationItem(BaseModel):
     status: str
 
 
+class AdminReservationItem(ReservationItem):
+    studentName: str
+    username: str
+
+
 class RoomItem(BaseModel):
     id: int
     name: str
