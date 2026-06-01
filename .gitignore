@@ -6,12 +6,15 @@ backend/.pytest_cache/
 backend/.venv/
 backend/*.db
 backend/.coverage
+backend/tests/
 
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 frontend/.tmp/
 frontend/*.local
+frontend/src/**/*.test.ts
+frontend/src/**/*.spec.ts
 
 *.pyc
 *.pyo
