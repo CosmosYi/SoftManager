@@ -1,4 +1,6 @@
 """安全测试用例"""
+from datetime import date, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -153,12 +155,13 @@ class TestAuthorizationBypass:
 
     def test_cannot_cancel_others_reservation(self, client, student_token):
         """测试无法取消他人预约"""
+        reservation_date = (date.today() + timedelta(days=1)).isoformat()
         # 创建预约
         response = client.post(
             "/api/reservations",
             json={
                 "seatId": 101,
-                "date": "2026-06-02",
+                "date": reservation_date,
                 "startTime": "09:00",
                 "endTime": "12:00",
             },

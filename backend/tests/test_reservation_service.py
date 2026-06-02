@@ -58,7 +58,7 @@ def test_create_reservation_uses_runtime_max_hours_parameter() -> None:
     repo = InMemoryRepository()
     seed_repository(repo)
     repo.update_system_parameter("max_reservation_hours", "6")
-    service = ReservationService(repo)
+    service = ReservationService(repo, now_provider=lambda: datetime(2026, 6, 2, 7, 0))
 
     reservation = service.create_reservation(
         student_id=1,
