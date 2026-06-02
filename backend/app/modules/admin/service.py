@@ -169,6 +169,12 @@ class AdminService:
     def list_reservations(self) -> list:
         return self.repo.list_reservations()
 
+    def list_reservations_page(self, limit: int, offset: int) -> tuple[list, int]:
+        if hasattr(self.repo, "list_reservations_page") and hasattr(self.repo, "count_reservations"):
+            return self.repo.list_reservations_page(limit=limit, offset=offset), self.repo.count_reservations()
+        items = self.repo.list_reservations()
+        return items[offset : offset + limit], len(items)
+
     def create_reservation_for_student(
         self,
         reservation_service,

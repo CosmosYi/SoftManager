@@ -332,6 +332,12 @@ class InMemoryRepository:
     def list_reservations(self) -> list[Reservation]:
         return sorted(self.data.reservations.values(), key=lambda item: item.start_at, reverse=True)
 
+    def list_reservations_page(self, limit: int, offset: int) -> list[Reservation]:
+        return self.list_reservations()[offset : offset + limit]
+
+    def count_reservations(self) -> int:
+        return len(self.data.reservations)
+
     def get_reservation(self, reservation_id: int) -> Reservation | None:
         return self.data.reservations.get(reservation_id)
 
@@ -391,6 +397,12 @@ class InMemoryRepository:
     def list_violations(self) -> list[ViolationRecord]:
         return sorted(self.data.violations.values(), key=lambda item: item.occurred_at)
 
+    def list_violations_page(self, limit: int, offset: int) -> list[ViolationRecord]:
+        return self.list_violations()[offset : offset + limit]
+
+    def count_violations(self) -> int:
+        return len(self.data.violations)
+
     def has_notification(self, reservation_id: int, notification_type: str) -> bool:
         return any(
             notification.reservation_id == reservation_id and notification.type == notification_type
@@ -441,6 +453,18 @@ class InMemoryRepository:
         if action is not None:
             items = [item for item in items if item.action == action]
         return sorted(items, key=lambda item: item.created_at, reverse=True)
+
+    def list_audit_logs_page(
+        self,
+        limit: int,
+        offset: int,
+        actor_id: int | None = None,
+        action: str | None = None,
+    ) -> list[AuditLogRecord]:
+        return self.list_audit_logs(actor_id=actor_id, action=action)[offset : offset + limit]
+
+    def count_audit_logs(self, actor_id: int | None = None, action: str | None = None) -> int:
+        return len(self.list_audit_logs(actor_id=actor_id, action=action))
 
     def list_system_parameters(self) -> dict[str, str]:
         return dict(self.data.system_parameters)

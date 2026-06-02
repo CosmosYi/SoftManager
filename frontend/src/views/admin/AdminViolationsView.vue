@@ -13,6 +13,11 @@ const autoCancelForm = ref({ now: '2026-05-01T18:16:00' })
 const latestCode = ref<SignCodeItem | null>(null)
 const cancelled = ref<ReservationItem[]>([])
 const violations = ref<ViolationItem[]>([])
+const pagination = ref({
+  page: 1,
+  pageSize: 10,
+  total: 0,
+})
 
 async function generateCode() {
   try {
@@ -25,6 +30,7 @@ async function generateCode() {
 async function runAutoCancel() {
   try {
     cancelled.value = await api.runAutoCancel(auth.token, autoCancelForm.value.now)
+    pagination.value.page = 1
     await loadViolations()
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : '执行自动取消失败')
@@ -33,10 +39,23 @@ async function runAutoCancel() {
 
 async function loadViolations() {
   try {
-    violations.value = await api.listViolations(auth.token)
+    const page = await api.listViolations(auth.token, pagination.value.page, pagination.value.pageSize)
+    violations.value = page.items
+    pagination.value.total = page.total
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : '加载违约记录失败')
   }
+}
+
+async function handlePageChange(page: number) {
+  pagination.value.page = page
+  await loadViolations()
+}
+
+async function handleSizeChange(pageSize: number) {
+  pagination.value.page = 1
+  pagination.value.pageSize = pageSize
+  await loadViolations()
 }
 
 onMounted(loadViolations)
@@ -97,6 +116,27 @@ onMounted(loadViolations)
           </tr>
         </tbody>
       </table>
+      <div class="pagination-row">
+        <el-pagination
+          background
+          layout="total, sizes, prev, pager, next"
+          :total="pagination.total"
+          :current-page="pagination.page"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          @current-change="handlePageChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
     </section>
   </div>
 </template>
+
+<style scoped>
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  overflow-x: auto;
+}
+</style>

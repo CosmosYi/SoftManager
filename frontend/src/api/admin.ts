@@ -4,6 +4,7 @@ import type {
   AuditLogItem,
   CreateUserPayload,
   NotificationItem,
+  PageResponse,
   RbacRoleItem,
   ReservationItem,
   OpeningRuleAdminItem,
@@ -43,7 +44,14 @@ export const adminApi = {
   listParameters: (token: string) => request<Record<string, string>>('/api/admin/parameters', { token }),
   updateParameter: (token: string, key: string, value: string) =>
     request<Record<string, string>>(`/api/admin/parameters/${key}`, { method: 'PUT', token, body: { value } }),
-  listAdminReservations: (token: string) => request<AdminReservationItem[]>('/api/admin/reservations', { token }),
+  listAdminReservations: (token: string, page = 1, pageSize = 20) =>
+    request<PageResponse<AdminReservationItem>>('/api/admin/reservations', {
+      token,
+      query: {
+        page,
+        page_size: pageSize,
+      },
+    }),
   createAdminReservation: (token: string, payload: AdminReservationPayload) =>
     request<AdminReservationItem>('/api/admin/reservations', { method: 'POST', token, body: payload }),
   cancelAdminReservation: (token: string, reservationId: number) =>
@@ -62,12 +70,14 @@ export const adminApi = {
         type,
       },
     }),
-  listAuditLogs: (token: string, actorId?: number, action?: string) =>
-    request<AuditLogItem[]>('/api/admin/audit-logs', {
+  listAuditLogs: (token: string, actorId?: number, action?: string, page = 1, pageSize = 20) =>
+    request<PageResponse<AuditLogItem>>('/api/admin/audit-logs', {
       token,
       query: {
         actor_id: actorId,
         action,
+        page,
+        page_size: pageSize,
       },
     }),
   runAutoCancel: (token: string, now: string) =>
@@ -76,7 +86,14 @@ export const adminApi = {
       token,
       body: { now },
     }),
-  listViolations: (token: string) => request<ViolationItem[]>('/api/admin/violations', { token }),
+  listViolations: (token: string, page = 1, pageSize = 20) =>
+    request<PageResponse<ViolationItem>>('/api/admin/violations', {
+      token,
+      query: {
+        page,
+        page_size: pageSize,
+      },
+    }),
   listRoles: (token: string) => request<RbacRoleItem[]>('/api/admin/rbac/roles', { token }),
   updateRolePermissions: (token: string, role: string, permissions: string[]) =>
     request<RbacRoleItem>(`/api/admin/rbac/roles/${role}/permissions`, {

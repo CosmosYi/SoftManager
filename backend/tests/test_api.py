@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -11,6 +13,10 @@ def login(client: TestClient, username: str, password: str) -> str:
     response = client.post("/api/auth/login", json={"username": username, "password": password})
     assert response.status_code == 200
     return response.json()["data"]["accessToken"]
+
+
+def future_date(days: int = 1) -> str:
+    return (date.today() + timedelta(days=days)).isoformat()
 
 
 def test_search_seats_api_returns_available_seats() -> None:
@@ -543,6 +549,46 @@ def test_admin_can_list_reservations_with_sign_in_status() -> None:
     assert row["status"] == "PENDING_SIGN_IN"
 
 
+def test_admin_reservations_support_pagination() -> None:
+    client = make_client()
+    admin_token = login(client, "admin001", "admin123")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    reservation_date = future_date()
+
+    for seat_id, start_time, end_time in [
+        (101, "09:00", "10:00"),
+        (102, "10:00", "11:00"),
+        (101, "11:00", "12:00"),
+    ]:
+        created = client.post(
+            "/api/admin/reservations",
+            json={
+                "studentId": 1,
+                "seatId": seat_id,
+                "date": reservation_date,
+                "startTime": start_time,
+                "endTime": end_time,
+            },
+            headers=headers,
+        )
+        assert created.status_code == 200
+
+    response = client.get(
+        "/api/admin/reservations",
+        params={"page": 1, "page_size": 2},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    page = response.json()["data"]
+    assert len(page["items"]) == 2
+    assert page["total"] == 3
+    assert page["page"] == 1
+    assert page["page_size"] == 2
+    assert page["total_pages"] == 2
+    assert page["has_next"] is True
+
+
 def test_admin_can_create_and_cancel_reservation_for_student() -> None:
     client = make_client()
     admin_token = login(client, "admin001", "admin123")
@@ -730,6 +776,48 @@ def test_auto_cancel_api_creates_violation_records() -> None:
     assert len(violations.json()["data"]) == 1
 
 
+def test_admin_violations_support_pagination() -> None:
+    client = make_client()
+    student_token = login(client, "student001", "pass123")
+    admin_token = login(client, "admin001", "admin123")
+    student_headers = {"Authorization": f"Bearer {student_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    reservation_date = future_date()
+
+    for seat_id in [101, 102]:
+        created = client.post(
+            "/api/reservations",
+            json={
+                "seatId": seat_id,
+                "date": reservation_date,
+                "startTime": "18:00",
+                "endTime": "20:00",
+            },
+            headers=student_headers,
+        )
+        assert created.status_code == 200
+
+    cancelled = client.post(
+        "/api/admin/tasks/auto-cancel",
+        json={"now": f"{reservation_date}T18:16:00"},
+        headers=admin_headers,
+    )
+    assert cancelled.status_code == 200
+
+    response = client.get(
+        "/api/admin/violations",
+        params={"page": 1, "page_size": 1},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    page = response.json()["data"]
+    assert len(page["items"]) == 1
+    assert page["total"] == 2
+    assert page["page_size"] == 1
+    assert page["has_next"] is True
+
+
 def test_notification_api_generates_and_lists_reminders() -> None:
     client = make_client()
     student_token = login(client, "student001", "pass123")
@@ -822,6 +910,40 @@ def test_admin_actions_are_recorded_in_audit_logs() -> None:
     actions = [item["action"] for item in logs.json()["data"]]
     assert "ROOM_CREATED" in actions
     assert "ROOM_STATUS_UPDATED" in actions
+
+
+def test_admin_audit_logs_support_pagination() -> None:
+    client = make_client()
+    admin_token = login(client, "admin001", "admin123")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    for index in range(3):
+        created = client.post(
+            "/api/admin/rooms",
+            json={
+                "name": f"分页测试自习室 {index}",
+                "campus": "主校区",
+                "building": "教学楼P",
+                "roomNo": f"P{index}",
+                "openScope": "ALL",
+            },
+            headers=headers,
+        )
+        assert created.status_code == 200
+
+    response = client.get(
+        "/api/admin/audit-logs",
+        params={"page": 1, "page_size": 2},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    page = response.json()["data"]
+    assert len(page["items"]) == 2
+    assert page["total"] == 3
+    assert page["page"] == 1
+    assert page["page_size"] == 2
+    assert page["has_next"] is True
 
 
 def test_sysadmin_can_manage_rbac_roles_and_user_roles() -> None:

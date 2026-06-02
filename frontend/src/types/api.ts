@@ -46,6 +46,16 @@ export type ReservationItem = {
   status: string
 }
 
+export type PageResponse<T> = {
+  items: T[]
+  total: number
+  page: number
+  page_size: number
+  total_pages: number
+  has_next: boolean
+  has_prev: boolean
+}
+
 export type AdminReservationItem = ReservationItem & {
   studentName: string
   username: string

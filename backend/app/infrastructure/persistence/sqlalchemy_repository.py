@@ -6,7 +6,7 @@ import tempfile
 from threading import RLock
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Time, UniqueConstraint, create_engine, select
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Time, UniqueConstraint, create_engine, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -632,6 +632,15 @@ class SQLAlchemyRepository:
             stmt = select(ReservationModel).order_by(ReservationModel.start_at.desc())
             return [_to_reservation(model) for model in session.scalars(stmt).all()]
 
+    def list_reservations_page(self, limit: int, offset: int) -> list[Reservation]:
+        with self._session() as session:
+            stmt = select(ReservationModel).order_by(ReservationModel.start_at.desc()).offset(offset).limit(limit)
+            return [_to_reservation(model) for model in session.scalars(stmt).all()]
+
+    def count_reservations(self) -> int:
+        with self._session() as session:
+            return int(session.scalar(select(func.count()).select_from(ReservationModel)) or 0)
+
     def get_reservation(self, reservation_id: int) -> Reservation | None:
         with self._session() as session:
             model = session.get(ReservationModel, reservation_id)
@@ -710,6 +719,15 @@ class SQLAlchemyRepository:
             stmt = select(ViolationRecordModel).order_by(ViolationRecordModel.occurred_at.desc())
             return [_to_violation(model) for model in session.scalars(stmt).all()]
 
+    def list_violations_page(self, limit: int, offset: int):
+        with self._session() as session:
+            stmt = select(ViolationRecordModel).order_by(ViolationRecordModel.occurred_at.desc()).offset(offset).limit(limit)
+            return [_to_violation(model) for model in session.scalars(stmt).all()]
+
+    def count_violations(self) -> int:
+        with self._session() as session:
+            return int(session.scalar(select(func.count()).select_from(ViolationRecordModel)) or 0)
+
     def has_notification(self, reservation_id: int, notification_type: str) -> bool:
         with self._session() as session:
             return session.scalar(
@@ -778,6 +796,25 @@ class SQLAlchemyRepository:
                 stmt = stmt.where(AuditLogModel.action == action)
             stmt = stmt.order_by(AuditLogModel.created_at.desc())
             return [_to_audit_log(model) for model in session.scalars(stmt).all()]
+
+    def list_audit_logs_page(self, limit: int, offset: int, actor_id: int | None = None, action: str | None = None):
+        with self._session() as session:
+            stmt = select(AuditLogModel)
+            if actor_id is not None:
+                stmt = stmt.where(AuditLogModel.actor_id == actor_id)
+            if action is not None:
+                stmt = stmt.where(AuditLogModel.action == action)
+            stmt = stmt.order_by(AuditLogModel.created_at.desc()).offset(offset).limit(limit)
+            return [_to_audit_log(model) for model in session.scalars(stmt).all()]
+
+    def count_audit_logs(self, actor_id: int | None = None, action: str | None = None) -> int:
+        with self._session() as session:
+            stmt = select(func.count()).select_from(AuditLogModel)
+            if actor_id is not None:
+                stmt = stmt.where(AuditLogModel.actor_id == actor_id)
+            if action is not None:
+                stmt = stmt.where(AuditLogModel.action == action)
+            return int(session.scalar(stmt) or 0)
 
     def list_system_parameters(self) -> dict[str, str]:
         with self._session() as session:

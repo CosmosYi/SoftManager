@@ -47,5 +47,26 @@ class AuditLogService:
             for item in self.repo.list_audit_logs(actor_id=actor_id, action=action)
         ]
 
+    def list_logs_page(self, limit: int, offset: int, actor_id: int | None = None, action: str | None = None):
+        if hasattr(self.repo, "list_audit_logs_page") and hasattr(self.repo, "count_audit_logs"):
+            items = self.repo.list_audit_logs_page(limit=limit, offset=offset, actor_id=actor_id, action=action)
+            total = self.repo.count_audit_logs(actor_id=actor_id, action=action)
+        else:
+            all_items = self.repo.list_audit_logs(actor_id=actor_id, action=action)
+            items = all_items[offset : offset + limit]
+            total = len(all_items)
+        return [
+            {
+                "id": item.id,
+                "actorId": item.actor_id,
+                "action": item.action,
+                "targetType": item.target_type,
+                "targetId": item.target_id,
+                "detail": item.detail,
+                "createdAt": item.created_at,
+            }
+            for item in items
+        ], total
+
 
 __all__ = ["AuditLogService"]

@@ -135,6 +135,12 @@ class SignInService:
     def list_violations(self):
         return self.repo.list_violations()
 
+    def list_violations_page(self, limit: int, offset: int):
+        if hasattr(self.repo, "list_violations_page") and hasattr(self.repo, "count_violations"):
+            return self.repo.list_violations_page(limit=limit, offset=offset), self.repo.count_violations()
+        items = self.repo.list_violations()
+        return items[offset : offset + limit], len(items)
+
     def _sign_in_before_minutes(self) -> int:
         return read_int_parameter(self.repo, "sign_in_before_minutes", self.sign_in_before_minutes)
 

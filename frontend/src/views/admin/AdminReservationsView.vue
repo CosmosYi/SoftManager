@@ -11,6 +11,11 @@ const auth = useAuthStore()
 const loading = ref(false)
 const dialogVisible = ref(false)
 const reservations = ref<AdminReservationItem[]>([])
+const pagination = ref({
+  page: 1,
+  pageSize: 10,
+  total: 0,
+})
 const filters = ref({
   keyword: '',
   status: '',
@@ -52,12 +57,25 @@ const filteredReservations = computed(() => {
 async function load() {
   loading.value = true
   try {
-    reservations.value = await api.listAdminReservations(auth.token)
+    const page = await api.listAdminReservations(auth.token, pagination.value.page, pagination.value.pageSize)
+    reservations.value = page.items
+    pagination.value.total = page.total
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : '加载预约记录失败')
   } finally {
     loading.value = false
   }
+}
+
+async function handlePageChange(page: number) {
+  pagination.value.page = page
+  await load()
+}
+
+async function handleSizeChange(pageSize: number) {
+  pagination.value.page = 1
+  pagination.value.pageSize = pageSize
+  await load()
 }
 
 function openCreateDialog() {
@@ -81,6 +99,7 @@ async function submit() {
     await api.createAdminReservation(auth.token, form.value)
     ElMessage.success('代预约成功')
     dialogVisible.value = false
+    pagination.value.page = 1
     await load()
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : '代预约失败')
@@ -96,6 +115,9 @@ async function cancel(row: AdminReservationItem) {
     })
     await api.cancelAdminReservation(auth.token, row.reservationId)
     ElMessage.success('预约已取消')
+    if (reservations.value.length === 1 && pagination.value.page > 1) {
+      pagination.value.page -= 1
+    }
     await load()
   } catch (err) {
     if (err !== 'cancel') {
@@ -197,6 +219,19 @@ onMounted(load)
           <el-empty description="当前还没有预约记录" :image-size="120" />
         </template>
       </el-table>
+
+      <div class="pagination-row">
+        <el-pagination
+          background
+          layout="total, sizes, prev, pager, next"
+          :total="pagination.total"
+          :current-page="pagination.page"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          @current-change="handlePageChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
     </el-card>
 
     <el-dialog v-model="dialogVisible" title="代预约" width="520px">
@@ -265,9 +300,20 @@ onMounted(load)
   color: #6b7280;
 }
 
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
 @media (max-width: 760px) {
   .admin-toolbar {
     grid-template-columns: 1fr;
+  }
+
+  .pagination-row {
+    justify-content: flex-start;
+    overflow-x: auto;
   }
 }
 </style>

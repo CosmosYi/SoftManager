@@ -29,11 +29,18 @@ from app.api.schemas import (
     UserAdminItem,
     ViolationItem,
 )
+from app.api.pagination import PageRequest, PageResponse
 from app.api.route_context import RouteContext
 from app.modules.reservation.service import ReservationError
 
 
 def register_admin_routes(app: FastAPI, context: RouteContext) -> None:
+    def page_payload(items: list[dict], total: int, page: int, page_size: int) -> dict:
+        return PageResponse.create(items=items, total=total, page=page, page_size=page_size).model_dump()
+
+    def page_request(page: int | None, page_size: int | None) -> PageRequest:
+        return PageRequest(page=page or 1, page_size=page_size or 20)
+
     def to_admin_reservation_item(item) -> AdminReservationItem:
         user = context.repo.get_user(item.student_id)
         seat = context.repo.get_seat(item.seat_id)
@@ -297,9 +304,18 @@ def register_admin_routes(app: FastAPI, context: RouteContext) -> None:
         return ApiResponse(message="更新成功", data=updated)
 
     @app.get("/api/admin/reservations", response_model=ApiResponse)
-    def admin_reservations(authorization: str | None = Header(default=None, alias="Authorization")) -> ApiResponse:
+    def admin_reservations(
+        page: int | None = Query(default=None, ge=1),
+        page_size: int | None = Query(default=None, ge=1, le=100),
+        authorization: str | None = Header(default=None, alias="Authorization"),
+    ) -> ApiResponse:
         context.require_permission(authorization, "reservation:view")
-        return ApiResponse(data=[to_admin_reservation_item(item).model_dump() for item in context.admin_service.list_reservations()])
+        if page is None and page_size is None:
+            return ApiResponse(data=[to_admin_reservation_item(item).model_dump() for item in context.admin_service.list_reservations()])
+
+        page_req = page_request(page, page_size)
+        items, total = context.admin_service.list_reservations_page(limit=page_req.limit(), offset=page_req.offset())
+        return ApiResponse(data=page_payload([to_admin_reservation_item(item).model_dump() for item in items], total, page_req.page, page_req.page_size))
 
     @app.post("/api/admin/reservations", response_model=ApiResponse)
     def admin_create_reservation(
@@ -377,20 +393,47 @@ def register_admin_routes(app: FastAPI, context: RouteContext) -> None:
         return ApiResponse(data=result)
 
     @app.get("/api/admin/violations", response_model=ApiResponse)
-    def admin_violations(authorization: str | None = Header(default=None, alias="Authorization")) -> ApiResponse:
+    def admin_violations(
+        page: int | None = Query(default=None, ge=1),
+        page_size: int | None = Query(default=None, ge=1, le=100),
+        authorization: str | None = Header(default=None, alias="Authorization"),
+    ) -> ApiResponse:
         context.require_permission(authorization, "violation:view")
+        if page is None and page_size is None:
+            violations = context.sign_service.list_violations()
+            return ApiResponse(
+                data=[
+                    ViolationItem(
+                        id=violation.id,
+                        studentId=violation.student_id,
+                        reservationId=violation.reservation_id,
+                        violationType=violation.violation_type,
+                        occurredAt=violation.occurred_at,
+                        description=violation.description,
+                    ).model_dump()
+                    for violation in violations
+                ]
+            )
+
+        page_req = page_request(page, page_size)
+        violations, total = context.sign_service.list_violations_page(limit=page_req.limit(), offset=page_req.offset())
         return ApiResponse(
-            data=[
-                ViolationItem(
-                    id=violation.id,
-                    studentId=violation.student_id,
-                    reservationId=violation.reservation_id,
-                    violationType=violation.violation_type,
-                    occurredAt=violation.occurred_at,
-                    description=violation.description,
-                ).model_dump()
-                for violation in context.sign_service.list_violations()
-            ]
+            data=page_payload(
+                [
+                    ViolationItem(
+                        id=violation.id,
+                        studentId=violation.student_id,
+                        reservationId=violation.reservation_id,
+                        violationType=violation.violation_type,
+                        occurredAt=violation.occurred_at,
+                        description=violation.description,
+                    ).model_dump()
+                    for violation in violations
+                ],
+                total,
+                page_req.page,
+                page_req.page_size,
+            )
         )
 
     @app.get("/api/admin/notifications", response_model=ApiResponse)
@@ -515,7 +558,19 @@ def register_admin_routes(app: FastAPI, context: RouteContext) -> None:
     def admin_audit_logs(
         actor_id: int | None = None,
         action: str | None = None,
+        page: int | None = Query(default=None, ge=1),
+        page_size: int | None = Query(default=None, ge=1, le=100),
         authorization: str | None = Header(default=None, alias="Authorization"),
     ) -> ApiResponse:
         context.require_permission(authorization, "reservation:view")
-        return ApiResponse(data=[AuditLogItem(**item).model_dump() for item in context.audit_log_service.list_logs(actor_id=actor_id, action=action)])
+        if page is None and page_size is None:
+            return ApiResponse(data=[AuditLogItem(**item).model_dump() for item in context.audit_log_service.list_logs(actor_id=actor_id, action=action)])
+
+        page_req = page_request(page, page_size)
+        items, total = context.audit_log_service.list_logs_page(
+            limit=page_req.limit(),
+            offset=page_req.offset(),
+            actor_id=actor_id,
+            action=action,
+        )
+        return ApiResponse(data=page_payload([AuditLogItem(**item).model_dump() for item in items], total, page_req.page, page_req.page_size))

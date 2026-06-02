@@ -10,6 +10,11 @@ import type { AuditLogItem } from '../../types/api'
 
 const auth = useAuthStore()
 const logs = ref<AuditLogItem[]>([])
+const pagination = ref({
+  page: 1,
+  pageSize: 10,
+  total: 0,
+})
 const filters = ref({
   actorId: '' as string | number,
   action: '',
@@ -26,14 +31,34 @@ const filteredLogs = computed(() =>
 
 async function load() {
   try {
-    logs.value = await api.listAuditLogs(
+    const page = await api.listAuditLogs(
       auth.token,
       filters.value.actorId === '' ? undefined : Number(filters.value.actorId),
       filters.value.action || undefined,
+      pagination.value.page,
+      pagination.value.pageSize,
     )
+    logs.value = page.items
+    pagination.value.total = page.total
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : '加载审计日志失败')
   }
+}
+
+async function applyFilters() {
+  pagination.value.page = 1
+  await load()
+}
+
+async function handlePageChange(page: number) {
+  pagination.value.page = page
+  await load()
+}
+
+async function handleSizeChange(pageSize: number) {
+  pagination.value.page = 1
+  pagination.value.pageSize = pageSize
+  await load()
 }
 
 onMounted(load)
@@ -52,7 +77,7 @@ onMounted(load)
         <label class="field"><span>关键词</span><input v-model="filters.keyword" placeholder="详情 / 目标 / 时间" /></label>
       </div>
       <div class="button-row">
-        <button class="primary-button" @click="load">筛选日志</button>
+        <button class="primary-button" @click="applyFilters">筛选日志</button>
       </div>
     </section>
 
@@ -84,6 +109,27 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
+      <div class="pagination-row">
+        <el-pagination
+          background
+          layout="total, sizes, prev, pager, next"
+          :total="pagination.total"
+          :current-page="pagination.page"
+          :page-size="pagination.pageSize"
+          :page-sizes="[10, 20, 50, 100]"
+          @current-change="handlePageChange"
+          @size-change="handleSizeChange"
+        />
+      </div>
     </section>
   </div>
 </template>
+
+<style scoped>
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  overflow-x: auto;
+}
+</style>
