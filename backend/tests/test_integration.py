@@ -1,5 +1,5 @@
 """集成测试 - 完整预约流程"""
-from datetime import datetime, time
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,15 +19,20 @@ def student_token(client):
     return response.json()["data"]["accessToken"]
 
 
+def future_date(days: int = 1) -> str:
+    return (date.today() + timedelta(days=days)).isoformat()
+
+
 def test_complete_reservation_flow(client, student_token):
     """测试完整预约流程：查询 -> 预约 -> 签到 -> 取消"""
     headers = {"Authorization": f"Bearer {student_token}"}
+    reservation_date = future_date()
 
     # 1. 查询可用座位
     response = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-06-02",
+            "date": reservation_date,
             "start_time": "18:00",
             "end_time": "20:00",
             "near_power": True,
@@ -44,7 +49,7 @@ def test_complete_reservation_flow(client, student_token):
         "/api/reservations",
         json={
             "seat_id": seat_id,
-            "date": "2026-06-02",
+            "date": reservation_date,
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -68,7 +73,7 @@ def test_complete_reservation_flow(client, student_token):
 
     response = client.post(
         "/api/admin/sign-codes",
-        json={"room_id": 10, "sign_date": "2026-06-02"},
+        json={"room_id": 10, "sign_date": reservation_date},
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -77,7 +82,7 @@ def test_complete_reservation_flow(client, student_token):
     # 5. 签到
     response = client.post(
         f"/api/reservations/{reservation_id}/sign-in",
-        json={"code": sign_code, "now": "2026-06-02T18:00:00"},
+        json={"code": sign_code, "now": f"{reservation_date}T18:00:00"},
         headers=headers,
     )
     assert response.status_code == 200
@@ -94,13 +99,14 @@ def test_complete_reservation_flow(client, student_token):
 def test_reservation_conflict_prevention(client, student_token):
     """测试预约冲突防止"""
     headers = {"Authorization": f"Bearer {student_token}"}
+    reservation_date = future_date()
 
     # 创建第一个预约
     response = client.post(
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-06-03",
+            "date": reservation_date,
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -113,7 +119,7 @@ def test_reservation_conflict_prevention(client, student_token):
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-06-03",
+            "date": reservation_date,
             "start_time": "19:00",
             "end_time": "21:00",
         },
@@ -129,12 +135,13 @@ def test_auto_cancel_and_violation_flow(client):
     student_response = client.post("/api/auth/login", json={"username": "student001", "password": "pass123"})
     student_token = student_response.json()["data"]["accessToken"]
     student_headers = {"Authorization": f"Bearer {student_token}"}
+    reservation_date = future_date()
 
     response = client.post(
         "/api/reservations",
         json={
             "seat_id": 102,
-            "date": "2026-06-04",
+            "date": reservation_date,
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -150,7 +157,7 @@ def test_auto_cancel_and_violation_flow(client):
 
     response = client.post(
         "/api/admin/tasks/auto-cancel",
-        json={"now": "2026-06-04T18:20:00"},  # 超过 15 分钟
+        json={"now": f"{reservation_date}T18:20:00"},  # 超过 15 分钟
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -173,12 +180,13 @@ def test_notification_generation(client):
     student_response = client.post("/api/auth/login", json={"username": "student001", "password": "pass123"})
     student_token = student_response.json()["data"]["accessToken"]
     student_headers = {"Authorization": f"Bearer {student_token}"}
+    reservation_date = future_date()
 
     client.post(
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-06-05",
+            "date": reservation_date,
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -193,7 +201,7 @@ def test_notification_generation(client):
     # 预约前 15 分钟提醒
     response = client.post(
         "/api/admin/tasks/reminders",
-        json={"now": "2026-06-05T17:45:00"},
+        json={"now": f"{reservation_date}T17:45:00"},
         headers=admin_headers,
     )
     assert response.status_code == 200

@@ -9,9 +9,8 @@ from app.modules.reservation.service import ReservationError, ReservationService
 def make_service(now: datetime | None = None) -> ReservationService:
     repo = InMemoryRepository()
     seed_repository(repo)
-    if now is None:
-        return ReservationService(repo)
-    return ReservationService(repo, now_provider=lambda: now)
+    current_time = now or datetime(2026, 6, 2, 7, 0)
+    return ReservationService(repo, now_provider=lambda: current_time)
 
 
 def test_search_available_seats_filters_by_power_and_time() -> None:
@@ -79,6 +78,42 @@ def test_create_reservation_rejects_past_time_range() -> None:
             seat_id=101,
             start_at=datetime(2026, 6, 2, 17, 30),
             end_at=datetime(2026, 6, 2, 20, 0),
+        )
+
+
+def test_create_reservation_allows_next_day() -> None:
+    service = make_service(now=datetime(2026, 6, 2, 12, 0))
+
+    reservation = service.create_reservation(
+        student_id=1,
+        seat_id=101,
+        start_at=datetime(2026, 6, 3, 18, 0),
+        end_at=datetime(2026, 6, 3, 20, 0),
+    )
+
+    assert reservation.status == "PENDING_SIGN_IN"
+
+
+def test_create_reservation_rejects_more_than_one_day_in_advance() -> None:
+    service = make_service(now=datetime(2026, 6, 2, 12, 0))
+
+    with pytest.raises(ReservationError, match="最多只能提前一天预约"):
+        service.create_reservation(
+            student_id=1,
+            seat_id=101,
+            start_at=datetime(2026, 6, 4, 18, 0),
+            end_at=datetime(2026, 6, 4, 20, 0),
+        )
+
+
+def test_search_available_seats_rejects_more_than_one_day_in_advance() -> None:
+    service = make_service(now=datetime(2026, 6, 2, 12, 0))
+
+    with pytest.raises(ReservationError, match="最多只能提前一天预约"):
+        service.search_available_seats(
+            student_id=1,
+            start_at=datetime(2026, 6, 4, 18, 0),
+            end_at=datetime(2026, 6, 4, 20, 0),
         )
 
 

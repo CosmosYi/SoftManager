@@ -99,6 +99,25 @@ def test_create_reservation_api_rejects_past_time_range() -> None:
     assert response.json()["message"] == "不能预约已经开始或过去的时间段"
 
 
+def test_create_reservation_api_rejects_more_than_one_day_in_advance() -> None:
+    client = make_client()
+    token = login(client, "student001", "pass123")
+
+    response = client.post(
+        "/api/reservations",
+        json={
+            "seatId": 101,
+            "date": future_date(2),
+            "startTime": "18:00",
+            "endTime": "20:00",
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["message"] == "最多只能提前一天预约"
+
+
 def test_search_seats_api_requires_authentication() -> None:
     client = make_client()
 

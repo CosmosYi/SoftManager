@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { api } from '../../api'
 import PageHeader from '../../components/common/PageHeader.vue'
+import { isReservationDateDisabled, todayString } from '../../features/reservation/reservationWindow'
 import { useAuthStore } from '../../stores/auth'
 import type { AdminReservationItem, AdminReservationPayload } from '../../types/api'
 
@@ -20,14 +21,6 @@ const filters = ref({
   keyword: '',
   status: '',
 })
-
-function todayString() {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 const form = ref<AdminReservationPayload>({
   studentId: 1,
@@ -255,6 +248,7 @@ onMounted(load)
             type="date"
             value-format="YYYY-MM-DD"
             format="YYYY-MM-DD"
+            :disabled-date="isReservationDateDisabled"
             style="width: 100%;"
           />
         </el-form-item>

@@ -5,19 +5,12 @@ import { ElMessage } from 'element-plus'
 import { Search, Connection, Sunny, Location, OfficeBuilding } from '@element-plus/icons-vue'
 import { api } from '../../api'
 import PageHeader from '../../components/common/PageHeader.vue'
+import { isReservationDateDisabled, todayString } from '../../features/reservation/reservationWindow'
 import { useAuthStore } from '../../stores/auth'
 import type { SeatSearchItem } from '../../types/api'
 
 const auth = useAuthStore()
 const route = useRoute()
-
-function todayString() {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 const filters = ref({
   date: todayString(),
@@ -95,6 +88,7 @@ onMounted(() => {
                 placeholder="选择日期"
                 format="YYYY-MM-DD"
                 value-format="YYYY-MM-DD"
+                :disabled-date="isReservationDateDisabled"
                 style="width: 100%;"
               />
             </el-form-item>

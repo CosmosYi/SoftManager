@@ -8,6 +8,8 @@ from app.core.parameters import read_int_parameter
 from app.domain import ENABLED, Reservation, ReservationSlot, Seat
 from app.infrastructure.persistence.inmemory import InMemoryRepository
 
+MAX_ADVANCE_RESERVATION_DAYS = 1
+
 
 class ReservationError(Exception):
     def __init__(self, message: str, status_code: int = 400) -> None:
@@ -42,6 +44,7 @@ class ReservationService:
         self._validate_student(student_id)
         self._validate_time_range(start_at, end_at)
         self._validate_not_in_past(start_at)
+        self._validate_advance_window(start_at)
 
         user = self.repo.get_user(student_id)
         if not user:
@@ -93,6 +96,7 @@ class ReservationService:
         self._validate_time_range(start_at, end_at)
         self._validate_duration(start_at, end_at)
         self._validate_not_in_past(start_at)
+        self._validate_advance_window(start_at)
 
         user = self.repo.get_user(student_id)
         if user and user.credit_score < 60:
@@ -226,6 +230,11 @@ class ReservationService:
     def _validate_not_in_past(self, start_at: datetime) -> None:
         if start_at < self.now_provider():
             raise ReservationError("不能预约已经开始或过去的时间段")
+
+    def _validate_advance_window(self, start_at: datetime) -> None:
+        latest_reservation_date = self.now_provider().date() + timedelta(days=MAX_ADVANCE_RESERVATION_DAYS)
+        if start_at.date() > latest_reservation_date:
+            raise ReservationError("最多只能提前一天预约")
 
     def _can_student_use_seat(self, student_id: int, seat: Seat) -> bool:
         user = self.repo.get_user(student_id)
