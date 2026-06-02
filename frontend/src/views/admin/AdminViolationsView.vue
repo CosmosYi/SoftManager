@@ -8,9 +8,10 @@ import { useAuthStore } from '../../stores/auth'
 import type { ReservationItem, SignCodeItem, ViolationItem } from '../../types/api'
 
 const auth = useAuthStore()
-const signCodeForm = ref({ roomId: 10, date: '2026-05-01' })
+const signCodeForm = ref({ roomId: 10, date: todayString() })
 const autoCancelForm = ref({ now: '2026-05-01T18:16:00' })
 const latestCode = ref<SignCodeItem | null>(null)
+const generatingCode = ref(false)
 const cancelled = ref<ReservationItem[]>([])
 const violations = ref<ViolationItem[]>([])
 const pagination = ref({
@@ -19,11 +20,27 @@ const pagination = ref({
   total: 0,
 })
 
+function todayString(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 async function generateCode() {
+  if (!signCodeForm.value.roomId || !signCodeForm.value.date) {
+    ElMessage.error('请填写自习室 ID 和日期')
+    return
+  }
+
   try {
+    generatingCode.value = true
     latestCode.value = await api.generateSignCode(auth.token, signCodeForm.value.roomId, signCodeForm.value.date)
+    ElMessage.success('签到码生成成功')
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : '生成签到码失败')
+  } finally {
+    generatingCode.value = false
   }
 }
 
@@ -74,7 +91,9 @@ onMounted(loadViolations)
           <label class="field"><span>自习室 ID</span><input v-model.number="signCodeForm.roomId" type="number" /></label>
           <label class="field"><span>日期</span><input v-model="signCodeForm.date" type="date" /></label>
         </div>
-        <button class="primary-button" @click="generateCode">生成编码</button>
+        <button class="primary-button" :disabled="generatingCode" @click="generateCode">
+          {{ generatingCode ? '生成中...' : '生成编码' }}
+        </button>
         <FeedbackBanner v-if="latestCode" kind="success" :message="`签到编码：${latestCode.code}`" />
       </section>
 
