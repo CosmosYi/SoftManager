@@ -3,13 +3,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from app.domain import NotificationRecord
-from app.infrastructure.persistence.inmemory import InMemoryRepository
+from app.domain.ports import NotificationRepository
 
 
 class NotificationService:
     def __init__(
         self,
-        repo: InMemoryRepository,
+        repo: NotificationRepository,
         remind_before_minutes: int = 15,
         late_remind_minutes: int = 10,
         now_provider=None,

@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
-from app.infrastructure.persistence.inmemory import InMemoryRepository, seed_repository
+from app.infrastructure.persistence.inmemory import InMemoryRepository
+from app.infrastructure.persistence.seed import seed_repository
 from app.modules.notification.service import NotificationService
 from app.modules.reservation.service import ReservationService
 
@@ -16,8 +17,8 @@ def test_generate_before_and_late_notifications_once() -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
 
     before = notification_service.generate_due_notifications(
@@ -40,8 +41,8 @@ def test_student_can_list_own_notifications() -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
 
     notification_service.generate_due_notifications(now=reservation.start_at - timedelta(minutes=15))
@@ -57,8 +58,8 @@ def test_admin_can_list_all_notifications_with_filters() -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
     notification_service.generate_due_notifications(now=reservation.start_at - timedelta(minutes=15))
     notification_service.generate_due_notifications(now=reservation.start_at + timedelta(minutes=10))

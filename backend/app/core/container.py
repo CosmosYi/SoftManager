@@ -2,11 +2,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.infrastructure.cache.client import CacheClient
 from app.core.clock import Clock, SystemClock
+from app.domain.ports import Repository
+from app.infrastructure.cache.client import CacheClient
 from app.infrastructure.lock.distributed import DistributedLock
-from app.infrastructure.persistence.inmemory import InMemoryRepository, seed_repository
-from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository, seed_sqlalchemy_repository
+from app.infrastructure.persistence.inmemory import InMemoryRepository
+from app.infrastructure.persistence.seed import seed_repository, seed_sqlalchemy_repository
+from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository
 from app.modules.admin.service import AdminService
 from app.modules.assistant.intent_provider import build_intent_provider_from_env
 from app.modules.assistant.service import AgentReservationService, AssistantService
@@ -16,11 +18,12 @@ from app.modules.notification.service import NotificationService
 from app.modules.rbac.service import RbacService
 from app.modules.reservation.service import ReservationService
 from app.modules.signin.service import SignInService
+from app.modules.system.service import SystemService
 
 
 @dataclass
 class ServiceContainer:
-    repo: object
+    repo: Repository
     cache: CacheClient
     clock: Clock
     reservation_service: ReservationService
@@ -32,9 +35,10 @@ class ServiceContainer:
     rbac_service: RbacService
     assistant_service: AssistantService
     agent_service: AgentReservationService
+    system_service: SystemService
 
 
-def build_repository(repository_mode: str, database_url: str, auto_seed_demo_data: bool = False):
+def build_repository(repository_mode: str, database_url: str, auto_seed_demo_data: bool = False) -> Repository:
     if repository_mode == "sqlalchemy":
         repo = create_sqlalchemy_repository(database_url)
         if auto_seed_demo_data:
@@ -89,4 +93,5 @@ def build_container(
             reservation_service=reservation_service,
             now_provider=clock.now,
         ),
+        system_service=SystemService(repo, today_provider=lambda: clock.now().date()),
     )

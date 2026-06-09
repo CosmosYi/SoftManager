@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from app.core.exceptions import AppError
 from app.domain import Reservation, Seat
-from app.infrastructure.persistence.inmemory import InMemoryRepository
+from app.domain.ports import AgentReservationRepository, PresenterRepository, ReservationRepository
 from app.modules.assistant.intent_provider import IntentProvider
-from app.modules.reservation.service import ReservationError, ReservationService
+from app.modules.reservation.service import ReservationService
 
 
 def _parse_seat_preferences(message: str) -> tuple[bool, bool]:
@@ -52,7 +53,7 @@ def _ensure_future_range(start_at: datetime, end_at: datetime, now: datetime) ->
     return start_at + timedelta(days=1), end_at + timedelta(days=1)
 
 
-def _seat_item(repo: InMemoryRepository, seat: Seat, start_at: datetime, end_at: datetime) -> dict[str, object]:
+def _seat_item(repo: PresenterRepository, seat: Seat, start_at: datetime, end_at: datetime) -> dict[str, object]:
     room = repo.get_room(seat.room_id)
     return {
         "seatId": seat.id,
@@ -79,7 +80,7 @@ def _reservation_item(reservation: Reservation) -> dict[str, object]:
 
 
 class AssistantService:
-    def __init__(self, repo: InMemoryRepository, intent_provider: IntentProvider | None = None, now_provider=None) -> None:
+    def __init__(self, repo: ReservationRepository, intent_provider: IntentProvider | None = None, now_provider=None) -> None:
         self.repo = repo
         self.reservation_service = ReservationService(repo)
         self.intent_provider = intent_provider
@@ -182,7 +183,7 @@ class AssistantService:
 class AgentReservationService:
     def __init__(
         self,
-        repo: InMemoryRepository,
+        repo: AgentReservationRepository,
         intent_provider: IntentProvider | None = None,
         reservation_service: ReservationService | None = None,
         now_provider=None,
@@ -210,7 +211,7 @@ class AgentReservationService:
             near_window=near_window or None,
         )
         if not seats:
-            raise ReservationError("未找到符合条件的可预约座位", 404)
+            raise AppError("未找到符合条件的可预约座位", 404)
 
         ranked = self._rank_candidates(seats, near_power, near_window)
         recommended = ranked[0]
@@ -269,7 +270,7 @@ class AgentReservationService:
     def _ensure_enabled(self) -> None:
         parameters = self.repo.list_system_parameters()
         if parameters.get("agent_auto_reserve_enabled", "1") != "1":
-            raise ReservationError("Agent 自动预约功能暂未开放", 403)
+            raise AppError("Agent 自动预约功能暂未开放", 403)
 
     def _can_auto_confirm(self, ranked: list[Seat]) -> bool:
         parameters = self.repo.list_system_parameters()

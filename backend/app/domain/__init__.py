@@ -1,9 +1,11 @@
-from app.domain.constants import DISABLED, ENABLED
 from app.domain.models import (
     AuditLogRecord,
+    DISABLED,
+    ENABLED,
     InMemoryData,
     NotificationRecord,
     OpeningRule,
+    OpeningRuleSummary,
     Reservation,
     ReservationSlot,
     RoomSignCode,
@@ -21,6 +23,7 @@ __all__ = [
     "StudyRoom",
     "Seat",
     "OpeningRule",
+    "OpeningRuleSummary",
     "Reservation",
     "ReservationSlot",
     "RoomSignCode",

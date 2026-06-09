@@ -7,19 +7,15 @@
 ```text
 frontend/
 ├── src/
-│   ├── api/            # HTTP 封装与接口模块
-│   ├── components/     # 布局、通用组件、业务组件
-│   ├── features/       # 可单测的纯业务逻辑
-│   ├── stores/         # Pinia 状态管理
-│   ├── views/          # 页面组件
-│   ├── types/          # TypeScript 类型
-│   ├── App.vue         # 根组件
-│   ├── main.ts         # 入口文件
-│   ├── navigation.ts   # 导航配置
-│   └── router.ts       # 路由与守卫
+│   ├── app/            # 应用入口、根组件、路由与导航
+│   ├── modules/        # auth / student / admin / assistant 业务模块
+│   ├── shared/         # HTTP 底座、共享组件、组合函数和类型
+│   └── features/       # 可单测的纯业务逻辑
 ├── package.json
 └── vite.config.ts
 ```
+
+业务页面放在 `modules/*/pages`，跨模块组件和工具放在 `shared/`，纯业务规则放在 `features/`。
 
 ## 运行方式
 
@@ -27,6 +23,13 @@ frontend/
 cd frontend
 npm install
 npm run dev
+```
+
+测试与构建：
+
+```bash
+npm test
+npm run build
 ```
 
 默认开发地址：
@@ -66,5 +69,5 @@ http://localhost:5173
 
 ## 相关文档
 
-- [总技术架构文档](../docs/TECHNICAL_ARCHITECTURE.md)
-- [前端架构详解](../docs/architecture/03-frontend-architecture.md)
+- [当前代码架构说明](../docs/CURRENT_CODE_ARCHITECTURE.md)
+- [代码架构详细讲解](../docs/reviews/代码架构详细讲解.md)

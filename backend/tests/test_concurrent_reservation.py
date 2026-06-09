@@ -6,7 +6,7 @@ import pytest
 
 from app.core.config import Settings
 from app.core.container import build_container
-from app.modules.reservation.service import ReservationError
+from app.core.exceptions import AppError
 
 
 def test_concurrent_reservation_conflict():
@@ -16,8 +16,8 @@ def test_concurrent_reservation_conflict():
     service = container.reservation_service
 
     # 准备测试数据
-    start_at = datetime(2026, 5, 1, 18, 0)
-    end_at = datetime(2026, 5, 1, 20, 0)
+    start_at = datetime(2099, 5, 1, 18, 0)
+    end_at = datetime(2099, 5, 1, 20, 0)
     seat_id = 101
     student_ids = [1, 2]  # 两个学生同时预约
 
@@ -25,7 +25,7 @@ def test_concurrent_reservation_conflict():
         try:
             service.create_reservation(student_id, seat_id, start_at, end_at)
             return True, "success"
-        except ReservationError as e:
+        except AppError as e:
             return False, e.message
 
     # 并发执行预约
@@ -48,14 +48,14 @@ def test_concurrent_reservation_different_seats():
     container = build_container(settings.repository_mode, settings.database_url, auto_seed_demo_data=True)
     service = container.reservation_service
 
-    start_at = datetime(2026, 5, 1, 18, 0)
-    end_at = datetime(2026, 5, 1, 20, 0)
+    start_at = datetime(2099, 5, 1, 18, 0)
+    end_at = datetime(2099, 5, 1, 20, 0)
 
     def try_reserve(student_id: int, seat_id: int) -> bool:
         try:
             service.create_reservation(student_id, seat_id, start_at, end_at)
             return True
-        except ReservationError:
+        except AppError:
             return False
 
     # 并发预约不同座位
@@ -78,8 +78,8 @@ def test_database_unique_constraint_prevents_duplicate_slots():
 
     from app.domain import Reservation, ReservationSlot
 
-    start_at = datetime(2026, 5, 1, 18, 0)
-    end_at = datetime(2026, 5, 1, 19, 0)
+    start_at = datetime(2099, 5, 1, 18, 0)
+    end_at = datetime(2099, 5, 1, 19, 0)
 
     # 创建第一个预约
     reservation1 = Reservation(

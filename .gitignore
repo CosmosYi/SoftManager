@@ -1,9 +1,14 @@
 .pytest_cache/
 .DS_Store
 
+/.env
+/.env.*
+!/.env.example
+
 backend/__pycache__/
 backend/.pytest_cache/
 backend/.venv/
+*.db
 backend/*.db
 backend/.coverage
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ReservationItem } from '../../types/api'
+import type { ReservationItem } from '../../shared/types/api'
 import { buildRebookQuery, formatReservationRange } from './rebook'
 
 const reservation: ReservationItem = {

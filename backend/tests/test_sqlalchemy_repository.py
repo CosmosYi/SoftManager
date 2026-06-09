@@ -3,7 +3,9 @@ import os
 
 from sqlalchemy import select
 
-from app.infrastructure.persistence.sqlalchemy_repository import UserModel, create_sqlalchemy_repository, seed_sqlalchemy_repository
+from app.infrastructure.persistence.seed import seed_sqlalchemy_repository
+from app.infrastructure.persistence.sqlalchemy_models import UserModel
+from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository
 from app.modules.admin.service import AdminService
 from app.modules.audit.service import AuditLogService
 from app.modules.auth.service import AuthService
@@ -24,8 +26,8 @@ def test_sqlalchemy_repository_persists_reservations_across_instances(tmp_path) 
     reservation = reservation_service.create_reservation(
         student_id=user.id,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
 
     assert token
@@ -50,10 +52,10 @@ def test_sqlalchemy_repository_persists_violation_records(tmp_path) -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
-    sign_service.auto_cancel_no_show(now=datetime(2026, 5, 1, 18, 16))
+    sign_service.auto_cancel_no_show(now=datetime(2099, 5, 1, 18, 16))
 
     reopened = create_sqlalchemy_repository(database_url)
     reopened_sign_service = SignInService(reopened)
@@ -72,10 +74,10 @@ def test_sqlalchemy_repository_persists_notifications(tmp_path) -> None:
     reservation = reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
-    notification_service.generate_due_notifications(now=datetime(2026, 5, 1, 17, 45))
+    notification_service.generate_due_notifications(now=datetime(2099, 5, 1, 17, 45))
 
     reopened = create_sqlalchemy_repository(database_url)
     reopened_service = NotificationService(reopened)

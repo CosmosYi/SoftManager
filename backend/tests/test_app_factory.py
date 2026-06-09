@@ -19,7 +19,7 @@ def test_create_app_can_use_sqlalchemy_repository(tmp_path) -> None:
         headers={"Authorization": f"Bearer {token}"},
         json={
             "seatId": 101,
-            "date": "2026-05-01",
+            "date": "2099-05-01",
             "startTime": "18:00",
             "endTime": "20:00",
         },

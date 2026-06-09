@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from app.infrastructure.persistence.inmemory import InMemoryRepository, seed_repository
+from app.infrastructure.persistence.inmemory import InMemoryRepository
+from app.infrastructure.persistence.seed import seed_repository
 from app.modules.assistant.service import AgentReservationService, AssistantService
 from app.modules.reservation.service import ReservationService
 
@@ -17,7 +18,7 @@ def test_assistant_searches_window_seats() -> None:
     result = assistant.chat(
         student_id=1,
         message="帮我找靠窗的座位",
-        now=datetime(2026, 5, 1, 12, 0),
+        now=datetime(2099, 5, 1, 12, 0),
     )
 
     assert result["intent"] == "SEARCH_AVAILABLE_SEATS"
@@ -29,14 +30,14 @@ def test_assistant_can_query_today_reservations() -> None:
     reservation_service.create_reservation(
         student_id=1,
         seat_id=101,
-        start_at=datetime(2026, 5, 1, 18, 0),
-        end_at=datetime(2026, 5, 1, 20, 0),
+        start_at=datetime(2099, 5, 1, 18, 0),
+        end_at=datetime(2099, 5, 1, 20, 0),
     )
 
     result = assistant.chat(
         student_id=1,
         message="我今天定了哪里的座位",
-        now=datetime(2026, 5, 1, 13, 0),
+        now=datetime(2099, 5, 1, 13, 0),
     )
 
     assert result["intent"] == "QUERY_MY_RESERVATION"
@@ -49,14 +50,14 @@ def test_assistant_keyword_fallback_uses_upcoming_evening_window() -> None:
     result = assistant.chat(
         student_id=1,
         message="今天晚上还有空座吗",
-        now=datetime(2026, 5, 1, 20, 1),
+        now=datetime(2099, 5, 1, 20, 1),
     )
 
     assert result["intent"] == "SEARCH_AVAILABLE_SEATS"
     assert result["parser"] == "rule"
     assert len(result["seats"]) >= 1
-    assert result["seats"][0]["startTime"] == "2026-05-01T20:01:00"
-    assert result["seats"][0]["endTime"] == "2026-05-01T22:00:00"
+    assert result["seats"][0]["startTime"] == "2099-05-01T20:01:00"
+    assert result["seats"][0]["endTime"] == "2099-05-01T22:00:00"
 
 
 def test_agent_auto_reservation_returns_confirmation_plan_by_default() -> None:
@@ -65,7 +66,7 @@ def test_agent_auto_reservation_returns_confirmation_plan_by_default() -> None:
     result = agent.preview(
         student_id=1,
         message="帮我明天晚上约一个有插座的靠窗座位",
-        now=datetime(2026, 5, 1, 12, 0),
+        now=datetime(2099, 5, 1, 12, 0),
         auto_confirm=False,
     )
 
@@ -78,12 +79,32 @@ def test_agent_auto_reservation_returns_confirmation_plan_by_default() -> None:
 
 
 def test_agent_auto_reservation_can_auto_confirm_when_single_candidate() -> None:
-    _, _, agent = make_services()
+    repo = InMemoryRepository()
+    seed_repository(repo)
+    reservation_service = ReservationService(repo)
+    agent = AgentReservationService(repo, reservation_service=reservation_service)
+    start_at = datetime(2099, 5, 2, 18, 0)
+    end_at = datetime(2099, 5, 2, 22, 0)
+    candidates = reservation_service.search_available_seats(
+        student_id=1,
+        start_at=start_at,
+        end_at=end_at,
+        near_power=True,
+        near_window=True,
+    )
+    other_students = [2, 3, 4]
+    for i, seat in enumerate(candidates[1:]):
+        reservation_service.create_reservation(
+            student_id=other_students[i],
+            seat_id=seat.id,
+            start_at=start_at,
+            end_at=end_at,
+        )
 
     result = agent.preview(
         student_id=1,
         message="帮我明天晚上约一个有插座的靠窗座位",
-        now=datetime(2026, 5, 1, 12, 0),
+        now=datetime(2099, 5, 1, 12, 0),
         auto_confirm=True,
     )
 
@@ -98,7 +119,7 @@ def test_agent_auto_reservation_confirm_creates_reservation() -> None:
     plan = agent.preview(
         student_id=1,
         message="帮我明天晚上约一个有插座的靠窗座位",
-        now=datetime(2026, 5, 1, 12, 0),
+        now=datetime(2099, 5, 1, 12, 0),
         auto_confirm=False,
     )
 
@@ -115,8 +136,8 @@ def test_assistant_prefers_llm_provider_when_available() -> None:
         def parse_assistant_message(self, message: str, now: datetime):
             return {
                 "action": "SEARCH_AVAILABLE_SEATS",
-                "startAt": "2026-05-02T18:00:00",
-                "endAt": "2026-05-02T22:00:00",
+                "startAt": "2099-05-02T18:00:00",
+                "endAt": "2099-05-02T22:00:00",
                 "nearPower": True,
                 "nearWindow": True,
                 "reply": "已按你的自然语言偏好解析完成。",
@@ -132,7 +153,7 @@ def test_assistant_prefers_llm_provider_when_available() -> None:
     result = assistant.chat(
         student_id=1,
         message="随便说一句自然语言",
-        now=datetime(2026, 5, 1, 12, 0),
+        now=datetime(2099, 5, 1, 12, 0),
     )
 
     assert result["parser"] == "llm"
@@ -146,8 +167,8 @@ def test_assistant_normalizes_past_llm_evening_window_to_upcoming_time() -> None
         def parse_assistant_message(self, message: str, now: datetime):
             return {
                 "action": "SEARCH_AVAILABLE_SEATS",
-                "startAt": "2026-05-01T18:00:00",
-                "endAt": "2026-05-01T22:00:00",
+                "startAt": "2099-05-01T18:00:00",
+                "endAt": "2099-05-01T22:00:00",
                 "nearPower": False,
                 "nearWindow": False,
                 "reply": "为你查今晚的空座。",
@@ -163,12 +184,12 @@ def test_assistant_normalizes_past_llm_evening_window_to_upcoming_time() -> None
     result = assistant.chat(
         student_id=1,
         message="今天晚上还有空座吗",
-        now=datetime(2026, 5, 1, 20, 1),
+        now=datetime(2099, 5, 1, 20, 1),
     )
 
     assert result["parser"] == "llm"
-    assert result["seats"][0]["startTime"] == "2026-05-01T20:01:00"
-    assert result["seats"][0]["endTime"] == "2026-05-01T22:00:00"
+    assert result["seats"][0]["startTime"] == "2099-05-01T20:01:00"
+    assert result["seats"][0]["endTime"] == "2099-05-01T22:00:00"
 
 
 def test_agent_preview_falls_back_to_rules_when_provider_fails() -> None:
@@ -186,7 +207,7 @@ def test_agent_preview_falls_back_to_rules_when_provider_fails() -> None:
     result = agent.preview(
         student_id=1,
         message="帮我明天晚上约一个有插座的靠窗座位",
-        now=datetime(2026, 5, 1, 12, 0),
+        now=datetime(2099, 5, 1, 12, 0),
         auto_confirm=False,
     )
 

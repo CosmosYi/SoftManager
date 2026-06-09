@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from loguru import logger
 
-from app.infrastructure.persistence.inmemory import InMemoryRepository
-from app.modules.reservation.service import ReservationError
+from app.core.cache_keys import CacheKeys
+from app.core.exceptions import AppError
+from app.domain.ports import RbacRepository
 
 
 class RbacService:
-    def __init__(self, repo: InMemoryRepository, cache=None) -> None:
+    def __init__(self, repo: RbacRepository, cache=None) -> None:
         self.repo = repo
         self.cache = cache
 
@@ -24,10 +25,8 @@ class RbacService:
     def update_user_roles(self, user_id: int, roles: list[str]) -> dict[str, object]:
         user = self.repo.update_user_roles(user_id, roles)
         if user is None:
-            raise ReservationError("用户不存在", 404)
+            raise AppError("用户不存在", 404)
         if self.cache:
-            from app.infrastructure.cache.client import CacheKeys
-
             self.cache.delete(CacheKeys.user_permissions(user_id))
             logger.info(f"清除用户权限缓存: user_id={user_id}")
         return {"userId": user.id, "username": user.username, "roles": list(user.roles)}
@@ -58,11 +57,11 @@ class RbacService:
         status: str,
     ) -> dict[str, object]:
         if not username.strip():
-            raise ReservationError("用户名不能为空", 400)
+            raise AppError("用户名不能为空", 400)
         if len(password) < 6:
-            raise ReservationError("初始密码长度不能少于 6 位", 400)
+            raise AppError("初始密码长度不能少于 6 位", 400)
         if not roles:
-            raise ReservationError("至少需要指定一个角色", 400)
+            raise AppError("至少需要指定一个角色", 400)
 
         try:
             user = self.repo.create_user(
@@ -76,12 +75,10 @@ class RbacService:
             )
         except ValueError as exc:
             if str(exc) == "username_exists":
-                raise ReservationError("用户名已存在", 409) from exc
+                raise AppError("用户名已存在", 409) from exc
             raise
 
         if self.cache:
-            from app.infrastructure.cache.client import CacheKeys
-
             self.cache.delete(CacheKeys.user_permissions(user.id))
 
         return {
@@ -97,7 +94,7 @@ class RbacService:
     def update_user(self, user_id: int, department_id: int, status: str, real_name: str) -> dict[str, object]:
         user = self.repo.update_user(user_id, department_id, status, real_name)
         if user is None:
-            raise ReservationError("用户不存在", 404)
+            raise AppError("用户不存在", 404)
         return {
             "id": user.id,
             "username": user.username,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildNavigationItems, getDefaultRoute } from './navigation'
+import { buildNavigationItems, getDefaultRoute } from './app/navigation'
 
 describe('navigation rules', () => {
   it('routes student users to the student dashboard page', () => {

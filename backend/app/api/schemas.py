@@ -17,9 +17,24 @@ class AliasCompatibleModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
+UNSAFE_TEXT_MARKERS = ("<script", "<img", "<svg", "javascript:", "onerror=", "onload=")
+
+
+def reject_unsafe_text(value: str) -> str:
+    lowered = value.lower()
+    if any(marker in lowered for marker in UNSAFE_TEXT_MARKERS):
+        raise ValueError("文本包含不安全内容")
+    return value
+
+
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, value: str) -> str:
+        return reject_unsafe_text(value)
 
 
 class CurrentUserItem(BaseModel):
@@ -98,12 +113,8 @@ class CreateRoomRequest(AliasCompatibleModel):
 
     @field_validator("name", "campus", "building", "room_no")
     @classmethod
-    def reject_unsafe_text(cls, value: str) -> str:
-        lowered = value.lower()
-        unsafe_markers = ("<script", "<img", "<svg", "javascript:", "onerror=", "onload=")
-        if any(marker in lowered for marker in unsafe_markers):
-            raise ValueError("文本包含不安全内容")
-        return value
+    def validate_safe_text(cls, value: str) -> str:
+        return reject_unsafe_text(value)
 
 
 class SeatAdminItem(BaseModel):
@@ -130,6 +141,11 @@ class CreateSeatRequest(AliasCompatibleModel):
     near_window: bool = Field(alias="nearWindow")
     status: str = ENABLED
 
+    @field_validator("seat_no", "status")
+    @classmethod
+    def validate_safe_text(cls, value: str) -> str:
+        return reject_unsafe_text(value)
+
 
 class UpdateOpeningRuleRequest(AliasCompatibleModel):
     open_start: time = Field(alias="openStart")
@@ -140,9 +156,19 @@ class UpdateOpeningRuleRequest(AliasCompatibleModel):
 class UpdateStatusRequest(BaseModel):
     status: str
 
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, value: str) -> str:
+        return reject_unsafe_text(value)
+
 
 class UpdateParameterRequest(BaseModel):
     value: str
+
+    @field_validator("value")
+    @classmethod
+    def validate_value(cls, value: str) -> str:
+        return reject_unsafe_text(value)
 
 
 class GenerateSignCodeRequest(AliasCompatibleModel):
@@ -153,6 +179,11 @@ class GenerateSignCodeRequest(AliasCompatibleModel):
 class SignInRequest(BaseModel):
     code: str
     now: datetime | None = None
+
+    @field_validator("code")
+    @classmethod
+    def validate_code(cls, value: str) -> str:
+        return reject_unsafe_text(value)
 
 
 class AutoCancelRequest(BaseModel):
@@ -199,9 +230,19 @@ class AuditLogItem(BaseModel):
 class UpdateRolePermissionsRequest(BaseModel):
     permissions: list[str]
 
+    @field_validator("permissions")
+    @classmethod
+    def validate_permissions(cls, value: list[str]) -> list[str]:
+        return [reject_unsafe_text(item) for item in value]
+
 
 class UpdateUserRolesRequest(BaseModel):
     roles: list[str]
+
+    @field_validator("roles")
+    @classmethod
+    def validate_roles(cls, value: list[str]) -> list[str]:
+        return [reject_unsafe_text(item) for item in value]
 
 
 class UserAdminItem(BaseModel):
@@ -220,6 +261,11 @@ class UpdateUserRequest(AliasCompatibleModel):
     status: str
     real_name: str = Field(alias="realName")
 
+    @field_validator("status", "real_name")
+    @classmethod
+    def validate_safe_text(cls, value: str) -> str:
+        return reject_unsafe_text(value)
+
 
 class CreateUserRequest(AliasCompatibleModel):
     username: str
@@ -230,16 +276,36 @@ class CreateUserRequest(AliasCompatibleModel):
     user_type: str = Field(default="STUDENT", alias="userType")
     status: str = ENABLED
 
+    @field_validator("username", "real_name", "user_type", "status")
+    @classmethod
+    def validate_safe_text(cls, value: str) -> str:
+        return reject_unsafe_text(value)
+
+    @field_validator("roles")
+    @classmethod
+    def validate_roles(cls, value: list[str]) -> list[str]:
+        return [reject_unsafe_text(item) for item in value]
+
 
 class AssistantChatRequest(BaseModel):
     message: str
     now: datetime | None = None
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        return reject_unsafe_text(value)
 
 
 class AgentReservePreviewRequest(AliasCompatibleModel):
     message: str
     now: datetime | None = None
     auto_confirm: bool = Field(default=False, alias="autoConfirm")
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        return reject_unsafe_text(value)
 
 
 class AgentReserveConfirmRequest(AliasCompatibleModel):

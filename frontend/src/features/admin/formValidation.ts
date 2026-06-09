@@ -1,4 +1,4 @@
-import type { CreateUserPayload, RoomFormPayload } from '../../types/api'
+import type { CreateUserPayload, RoomFormPayload } from '../../shared/types/api'
 
 const UNSAFE_MARKERS = ['<script', '<img', '<svg', 'javascript:', 'onerror=', 'onload=']
 

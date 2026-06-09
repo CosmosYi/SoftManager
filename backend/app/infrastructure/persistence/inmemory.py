@@ -4,7 +4,20 @@ from datetime import datetime, time
 import secrets
 from threading import RLock
 
-from app.domain import AuditLogRecord, InMemoryData, NotificationRecord, OpeningRule, Reservation, ReservationSlot, RoomSignCode, Seat, SessionRecord, StudyRoom, User, ViolationRecord
+from app.domain import (
+    AuditLogRecord,
+    InMemoryData,
+    NotificationRecord,
+    OpeningRule,
+    Reservation,
+    ReservationSlot,
+    RoomSignCode,
+    Seat,
+    SessionRecord,
+    StudyRoom,
+    User,
+    ViolationRecord,
+)
 from app.infrastructure.security.jwt import hash_password, verify_password
 
 
@@ -329,6 +342,9 @@ class InMemoryRepository:
             key=lambda item: item.start_at,
         )
 
+    def list_reservations(self) -> list[Reservation]:
+        return sorted(self.data.reservations.values(), key=lambda item: item.start_at)
+
     def get_reservation(self, reservation_id: int) -> Reservation | None:
         return self.data.reservations.get(reservation_id)
 
@@ -445,71 +461,3 @@ class InMemoryRepository:
     def update_system_parameter(self, key: str, value: str) -> tuple[str, str]:
         self.data.system_parameters[key] = value
         return key, value
-
-
-def seed_repository(repo: InMemoryRepository) -> None:
-    repo.data.role_permissions = {
-        "student": ("reservation:self",),
-        "admin": (
-            "room:view",
-            "room:manage",
-            "seat:view",
-            "seat:manage",
-            "reservation:view",
-            "reservation:operate",
-            "violation:view",
-        ),
-        "sysadmin": (
-            "room:view",
-            "room:manage",
-            "seat:view",
-            "seat:manage",
-            "reservation:view",
-            "reservation:operate",
-            "violation:view",
-            "rbac:manage",
-            "system:param",
-        ),
-    }
-    repo.data.system_parameters = {
-        "max_reservation_hours": "4",
-        "remind_before_minutes": "15",
-        "late_remind_minutes": "10",
-        "auto_cancel_minutes": "15",
-        "agent_auto_reserve_enabled": "1",
-        "agent_auto_reserve_auto_confirm_enabled": "1",
-    }
-    repo.data.users = {
-        1: User(id=1, username="student001", password=hash_password("pass123"), department_id=1, roles=("student",), real_name="学生甲"),
-        2: User(id=2, username="student002", password=hash_password("pass123"), department_id=2, roles=("student",), real_name="学生乙"),
-        900: User(id=900, username="admin001", password=hash_password("admin123"), department_id=1, roles=("admin",), real_name="管理员甲", user_type="ADMIN"),
-        901: User(id=901, username="sysadmin", password=hash_password("admin123"), department_id=1, roles=("sysadmin",), real_name="系统管理员", user_type="ADMIN"),
-    }
-    repo.data.rooms = {
-        10: StudyRoom(
-            id=10,
-            name="图书馆三楼自习室",
-            campus="主校区",
-            building="图书馆",
-            room_no="3F",
-            open_scope="ALL",
-        ),
-        20: StudyRoom(
-            id=20,
-            name="软件学院专用自习室",
-            campus="主校区",
-            building="信息楼",
-            room_no="B203",
-            open_scope="DEPARTMENT",
-            owner_department_id=1,
-        ),
-    }
-    repo.data.seats = {
-        101: Seat(id=101, room_id=10, seat_no="A-01", near_power=True, near_window=False),
-        102: Seat(id=102, room_id=10, seat_no="A-02", near_power=False, near_window=True),
-        201: Seat(id=201, room_id=20, seat_no="S-01", near_power=True, near_window=True),
-    }
-    repo.data.opening_rules = {
-        10: OpeningRule(room_id=10, open_start=time(7, 0), open_end=time(22, 0)),
-        20: OpeningRule(room_id=20, open_start=time(7, 0), open_end=time(22, 0)),
-    }

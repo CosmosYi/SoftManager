@@ -32,6 +32,12 @@ class Settings:
     log_file: str | None = None
     log_json: bool = False
     redis_url: str | None = None
+    cors_origins: tuple[str, ...] = (
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:5174",
+        "http://localhost:5174",
+    )
 
 
 def load_settings(
@@ -68,6 +74,12 @@ def load_settings(
         log_file=get_value("LOG_FILE"),
         log_json=(get_value("LOG_JSON", "0") == "1"),
         redis_url=get_value("REDIS_URL"),
+        cors_origins=tuple(
+            origin.strip()
+            for origin in (get_value("CORS_ORIGINS") or "").split(",")
+            if origin.strip()
+        )
+        or Settings.cors_origins,
     )
 
     # 生产环境安全检查

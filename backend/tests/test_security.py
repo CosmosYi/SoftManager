@@ -158,7 +158,7 @@ class TestAuthorizationBypass:
             "/api/reservations",
             json={
                 "seatId": 101,
-                "date": "2026-05-01",
+                "date": "2099-05-01",
                 "startTime": "09:00",
                 "endTime": "12:00",
             },

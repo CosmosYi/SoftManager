@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 
 ENABLED = "ENABLED"
@@ -51,6 +51,15 @@ class OpeningRule:
     status: str = ENABLED
 
 
+@dataclass(frozen=True)
+class OpeningRuleSummary:
+    room_id: int
+    room_name: str
+    open_start: time
+    open_end: time
+    status: str = ENABLED
+
+
 @dataclass
 class Reservation:
     id: int
@@ -74,7 +83,7 @@ class ReservationSlot:
 class RoomSignCode:
     id: int
     room_id: int
-    sign_date: object
+    sign_date: date
     code: str
 
 
@@ -127,7 +136,7 @@ class InMemoryData:
     opening_rules: dict[int, OpeningRule] = field(default_factory=dict)
     reservations: dict[int, Reservation] = field(default_factory=dict)
     slots: dict[tuple[int, datetime], ReservationSlot] = field(default_factory=dict)
-    sign_codes: dict[tuple[int, object], RoomSignCode] = field(default_factory=dict)
+    sign_codes: dict[tuple[int, date], RoomSignCode] = field(default_factory=dict)
     violations: dict[int, ViolationRecord] = field(default_factory=dict)
     notifications: dict[int, NotificationRecord] = field(default_factory=dict)
     audit_logs: dict[int, AuditLogRecord] = field(default_factory=dict)

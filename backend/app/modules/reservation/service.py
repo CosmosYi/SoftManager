@@ -4,21 +4,17 @@ from datetime import datetime, timedelta
 
 from loguru import logger
 
+from app.core.business_metrics import record_reservation_cancelled, record_reservation_created
+from app.core.exceptions import AppError
+from app.core.lock_keys import LockKeys
 from app.domain import ENABLED, Reservation, ReservationSlot, Seat
-from app.infrastructure.persistence.inmemory import InMemoryRepository
-
-
-class ReservationError(Exception):
-    def __init__(self, message: str, status_code: int = 400) -> None:
-        super().__init__(message)
-        self.message = message
-        self.status_code = status_code
+from app.domain.ports import ReservationRepository
 
 
 class ReservationService:
     def __init__(
         self,
-        repo: InMemoryRepository,
+        repo: ReservationRepository,
         max_reservation_hours: int = 4,
         lock=None,
         now_provider=None,
@@ -89,23 +85,23 @@ class ReservationService:
 
         user = self.repo.get_user(student_id)
         if user and user.credit_score < 60:
-            raise ReservationError(f"信用分不足（当前 {user.credit_score} 分，需要至少 60 分）", 403)
+            raise AppError(f"信用分不足（当前 {user.credit_score} 分，需要至少 60 分）", 403)
 
         seat = self.repo.get_seat(seat_id)
         if seat is None or seat.status != ENABLED:
-            raise ReservationError("座位不存在或不可用", 404)
+            raise AppError("座位不存在或不可用", 404)
         if not self._can_student_use_seat(student_id, seat):
-            raise ReservationError("该自习室仅对所属院系开放", 403)
+            raise AppError("该自习室仅对所属院系开放", 403)
         if not self._is_room_open(seat.room_id, start_at, end_at):
-            raise ReservationError("所选时间不在自习室开放时间内")
+            raise AppError("所选时间不在自习室开放时间内")
+        if self._has_conflicting_student_reservation(student_id, start_at, end_at):
+            raise AppError("该时间段你已有其他预约，不能同时预约多个座位")
 
         if self.lock:
-            from app.infrastructure.lock.distributed import LockKeys
-
             lock_key = LockKeys.reservation_create(seat_id, start_at.date().isoformat(), start_at.strftime("%H:%M"))
             with self.lock.acquire(lock_key, timeout=10, blocking=True, blocking_timeout=3) as acquired:
                 if not acquired:
-                    raise ReservationError("系统繁忙，请稍后重试", 503)
+                    raise AppError("系统繁忙，请稍后重试", 503)
                 return self._do_create_reservation(student_id, seat_id, seat, start_at, end_at)
 
         return self._do_create_reservation(student_id, seat_id, seat, start_at, end_at)
@@ -136,12 +132,7 @@ class ReservationService:
                     "end_at": str(end_at),
                 },
             )
-            try:
-                from app.infrastructure.monitoring.metrics import RESERVATION_CREATED
-
-                RESERVATION_CREATED.inc()
-            except Exception:
-                pass
+            record_reservation_created()
             return created
         except ValueError as exc:
             if str(exc) == "slot_conflict":
@@ -155,7 +146,7 @@ class ReservationService:
                         "end_at": str(end_at),
                     },
                 )
-                raise ReservationError("该座位在所选时间段已被预约", 409) from exc
+                raise AppError("该座位在所选时间段已被预约", 409) from exc
             raise
 
     def list_current_reservations(self, student_id: int) -> list[Reservation]:
@@ -174,14 +165,14 @@ class ReservationService:
         self._validate_student(student_id)
         reservation = self.repo.get_reservation(reservation_id)
         if reservation is None:
-            raise ReservationError("预约不存在", 404)
+            raise AppError("预约不存在", 404)
         if reservation.student_id != student_id:
-            raise ReservationError("不能取消其他学生的预约", 403)
+            raise AppError("不能取消其他学生的预约", 403)
         if reservation.status != "PENDING_SIGN_IN":
-            raise ReservationError("当前预约状态不可取消", 400)
+            raise AppError("当前预约状态不可取消", 400)
         cancelled = self.repo.cancel_reservation(reservation_id, "CANCELLED_BY_STUDENT")
         if cancelled is None:
-            raise ReservationError("预约不存在", 404)
+            raise AppError("预约不存在", 404)
         logger.info(
             "预约取消",
             extra={
@@ -191,33 +182,36 @@ class ReservationService:
                 "reason": "学生主动取消",
             },
         )
-        try:
-            from app.infrastructure.monitoring.metrics import RESERVATION_CANCELLED
-
-            RESERVATION_CANCELLED.labels(reason="student").inc()
-        except Exception:
-            pass
+        record_reservation_cancelled("student")
         return cancelled
 
     def _validate_student(self, student_id: int) -> None:
         user = self.repo.get_user(student_id)
         if user is None or user.status != ENABLED:
-            raise ReservationError("学生不存在或不可用", 404)
+            raise AppError("学生不存在或不可用", 404)
 
     def _validate_time_range(self, start_at: datetime, end_at: datetime) -> None:
         if start_at >= end_at:
-            raise ReservationError("预约结束时间必须晚于开始时间")
+            raise AppError("预约结束时间必须晚于开始时间")
         if start_at.date() != end_at.date():
-            raise ReservationError("第一版仅支持同日预约")
+            raise AppError("第一版仅支持同日预约")
 
     def _validate_duration(self, start_at: datetime, end_at: datetime) -> None:
         duration = end_at - start_at
         if duration > timedelta(hours=self.max_reservation_hours):
-            raise ReservationError(f"单次预约不能超过 {self.max_reservation_hours} 小时")
+            raise AppError(f"单次预约不能超过 {self.max_reservation_hours} 小时")
 
     def _validate_not_in_past(self, start_at: datetime) -> None:
         if start_at < self.now_provider():
-            raise ReservationError("不能预约已经开始或过去的时间段")
+            raise AppError("不能预约已经开始或过去的时间段")
+
+    def _has_conflicting_student_reservation(self, student_id: int, start_at: datetime, end_at: datetime) -> bool:
+        for reservation in self.repo.list_reservations_by_student(student_id):
+            if reservation.status not in ("PENDING_SIGN_IN", "SIGNED_IN"):
+                continue
+            if start_at < reservation.end_at and end_at > reservation.start_at:
+                return True
+        return False
 
     def _can_student_use_seat(self, student_id: int, seat: Seat) -> bool:
         user = self.repo.get_user(student_id)
@@ -254,4 +248,4 @@ class ReservationService:
             current += timedelta(hours=1)
 
 
-__all__ = ["ReservationError", "ReservationService"]
+__all__ = ["ReservationService"]

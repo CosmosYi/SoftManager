@@ -1,7 +1,7 @@
-#!/bin/bash
-# 数据库备份脚本
+#!/usr/bin/env bash
+# MySQL 数据库备份脚本。SQLite 本地库直接复制 .db 文件即可。
 
-set -e
+set -euo pipefail
 
 # 配置
 BACKUP_DIR="/var/backups/seat-reservation"
@@ -22,6 +22,11 @@ BACKUP_FILE="$BACKUP_DIR/backup_${DB_NAME}_${DATE}.sql.gz"
 echo "[$(date)] 开始备份数据库: $DB_NAME"
 
 # 执行备份
+if ! command -v mysqldump >/dev/null 2>&1; then
+    echo "错误: mysqldump 未安装，无法执行 MySQL 备份"
+    exit 1
+fi
+
 if [ -n "$DB_PASSWORD" ]; then
     mysqldump -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" -p"$DB_PASSWORD" \
         --single-transaction \
@@ -64,7 +69,7 @@ find "$BACKUP_DIR" -name "backup_${DB_NAME}_*.sql.gz" -mtime +$RETENTION_DAYS -d
 
 # 列出当前备份
 echo "[$(date)] 当前备份列表:"
-ls -lh "$BACKUP_DIR"/backup_${DB_NAME}_*.sql.gz | tail -5
+ls -lh "$BACKUP_DIR"/backup_${DB_NAME}_*.sql.gz 2>/dev/null | tail -5
 
 # 可选: 上传到远程存储（S3/OSS）
 if [ -n "$S3_BUCKET" ]; then

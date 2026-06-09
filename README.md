@@ -4,7 +4,7 @@
 
 **软件过程管理 26-30 组课程项目**
 
-[![Tests](https://img.shields.io/badge/tests-105%20passed-brightgreen)](backend/tests)
+[![Tests](https://img.shields.io/badge/tests-121%20backend%20%2B%2033%20frontend-brightgreen)](backend/tests)
 [![Coverage](https://img.shields.io/badge/coverage-70%25+-brightgreen)](backend/tests)
 [![Python](https://img.shields.io/badge/python-3.11+-blue)](backend)
 [![Vue](https://img.shields.io/badge/vue-3.5+-brightgreen)](frontend)
@@ -81,13 +81,13 @@
 ┌─────────────────────────────────────────────────────────────┐
 │                      后端层 (FastAPI)                         │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │              API 路由层 (routes.py)                   │   │
+│  │     API 路由层 (按认证/预约/管理端子域拆分)             │   │
 │  └──────────────────────────────────────────────────────┘   │
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │  服务层 (ReservationService, AdminService, etc.)     │   │
 │  └──────────────────────────────────────────────────────┘   │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │         仓储层 (Repository Pattern)                   │   │
+│  │     仓储层 (领域协议 + SQLAlchemy/内存实现)             │   │
 │  │  ┌──────────────────┐  ┌──────────────────┐         │   │
 │  │  │ InMemoryRepository│  │SQLAlchemyRepository│        │   │
 │  │  └──────────────────┘  └──────────────────┘         │   │
@@ -225,42 +225,37 @@ npm run dev
 .
 ├── backend/                # 后端代码
 │   ├── app/
-│   │   ├── core/          # 核心模块（配置、容器、工厂）
-│   │   ├── api/           # API 路由
-│   │   ├── domain.py      # 领域模型
-│   │   ├── repository.py  # 仓储层
-│   │   ├── database.py    # SQLAlchemy 实现
-│   │   ├── services.py    # 业务服务层
-│   │   ├── schemas.py     # Pydantic 模型
-│   │   ├── security.py    # 认证和安全
-│   │   ├── scheduler.py   # 定时任务
-│   │   └── llm.py         # 智能助手
+│   │   ├── core/          # 应用装配、配置、容器、时钟
+│   │   ├── api/           # 路由、Schema、Presenter、异常处理
+│   │   ├── domain/        # 领域模型和常量
+│   │   ├── modules/       # auth/reservation/admin/signin 等业务服务
+│   │   └── infrastructure/ # 持久化、缓存、锁、监控、调度、安全
 │   ├── tests/             # 测试代码
 │   ├── alembic/           # 数据库迁移
 │   └── requirements.txt   # Python 依赖
 │
 ├── frontend/              # 前端代码
 │   ├── src/
-│   │   ├── api/          # API 客户端
-│   │   ├── components/   # 公共组件
-│   │   ├── views/        # 页面组件
-│   │   ├── stores/       # Pinia 状态管理
-│   │   ├── router/       # 路由配置
-│   │   └── types/        # TypeScript 类型
-│   ├── tests/            # 测试代码
+│   │   ├── app/          # 应用入口、根组件、路由、导航
+│   │   ├── modules/      # auth/student/admin/assistant 业务模块
+│   │   ├── shared/       # 共享 API、组件、组合函数和类型
+│   │   └── features/     # 可单测的纯业务逻辑
+│   ├── src/**/*.test.ts  # 前端单元测试
 │   └── package.json      # Node 依赖
 │
 ├── docs/                 # 文档
-│   ├── API_REFERENCE.md  # API 参考文档
-│   ├── DEVCLOUD_PIPELINE.md  # DevCloud 配置
-│   ├── MYSQL_PRODUCTION_SETUP.md  # MySQL 配置
-│   ├── REVIEW2_DEMO.md   # Review 2 演示文档
-│   └── PROJECT_SUMMARY.md  # 项目总结
+│   ├── CURRENT_CODE_ARCHITECTURE.md  # 当前代码架构说明
+│   ├── API_REFERENCE.md              # API 参考文档
+│   ├── design/                       # 项目设计文档
+│   ├── requirements/                 # 课程要求
+│   └── reviews/                      # 代码讲解与答辩材料
 │
 ├── scripts/              # 脚本
 │   ├── seed_demo_data.py  # 演示数据生成
-│   ├── backup_mysql.sh    # 数据库备份
-│   └── restore_mysql.sh   # 数据库恢复
+│   ├── backup.sh          # MySQL 数据库备份
+│   ├── restore.sh         # MySQL 数据库恢复
+│   ├── dev/               # 本地开发启动脚本
+│   └── ops/               # 运维检查脚本
 │
 ├── deploy/               # 部署配置
 │   ├── docker-compose.yml  # 开发环境
@@ -268,10 +263,8 @@ npm run dev
 │   └── mysql/            # MySQL 配置
 │
 ├── config/               # 配置文件
-│   ├── env/              # 环境配置模板
-│   └── llm.example.yaml  # LLM 配置模板
+│   └── env/              # 环境配置模板
 │
-├── TASK.md               # 任务清单
 └── README.md             # 本文件
 ```
 
@@ -352,8 +345,8 @@ pytest tests/ --cov=app --cov-report=html
 
 ### 测试统计
 
-- **后端**：93 个测试通过，7 个跳过（Redis 相关）
-- **前端**：12 个测试通过
+- **后端**：121 个测试通过，7 个跳过
+- **前端**：33 个测试通过
 - **覆盖率**：> 70%
 
 测试类型：
@@ -378,12 +371,6 @@ docker-compose up -d
 docker-compose -f deploy/docker-compose.prod.yml up -d
 ```
 
-### 手动部署
-
-详见文档：
-- [MySQL 生产环境配置](docs/MYSQL_PRODUCTION_SETUP.md)
-- [DevCloud 流水线配置](docs/DEVCLOUD_PIPELINE.md)
-
 ### 健康检查
 
 ```bash
@@ -393,30 +380,19 @@ curl http://localhost:8001/health
 # 检查数据库连接
 curl http://localhost:8001/api/auth/login -X POST \
   -H "Content-Type: application/json" \
-  -d '{"username":"student001","password":"student123"}'
+  -d '{"username":"student001","password":"pass123"}'
 ```
 
 ---
 
 ## 📚 文档
 
-### 用户文档
-
-- [Review 2 演示文档](docs/REVIEW2_DEMO.md) - 完整演示流程和脚本
-- [API 参考文档](docs/API_REFERENCE.md) - 所有接口说明
-- [在线 API 文档](http://localhost:8001/docs) - Swagger UI
-
-### 开发文档
-
+- [当前代码架构说明](docs/CURRENT_CODE_ARCHITECTURE.md)
+- [代码架构详细讲解](docs/reviews/代码架构详细讲解.md)
+- [API 参考文档](docs/API_REFERENCE.md)
 - [项目设计文档](docs/design/自习座位预约系统项目设计文档.md)
-- [DevCloud 配置指南](docs/DEVCLOUD_PIPELINE.md)
-- [MySQL 配置指南](docs/MYSQL_PRODUCTION_SETUP.md)
-- [项目总结](docs/PROJECT_SUMMARY.md)
-
-### 课程文档
-
 - [课程要求](docs/requirements/26春软件过程管理lab.md)
-- [Review 1 阶段汇报](docs/reviews/Review1阶段汇报.md)
+- [在线 API 文档](http://localhost:8001/docs) - 启动后端后访问 Swagger UI
 
 ---
 
@@ -426,12 +402,10 @@ curl http://localhost:8001/api/auth/login -X POST \
 
 | 角色 | 用户名 | 密码 | 说明 |
 |------|--------|------|------|
-| 学生 | student001 | student123 | 普通学生账号 |
-| 学生 | student002 | student123 | 用于演示预约冲突 |
-| 学生 | student003 | student123 | 不同院系学生 |
+| 学生 | student001 | pass123 | 普通学生账号 |
+| 学生 | student002 | pass123 | 不同院系学生 |
 | 管理员 | admin001 | admin123 | 自习室管理员 |
-| 管理员 | admin002 | admin123 | 自习室管理员 |
-| 系统管理员 | sysadmin001 | sysadmin123 | 拥有所有权限 |
+| 系统管理员 | sysadmin | admin123 | 拥有所有权限 |
 
 ---
 

@@ -1,4 +1,4 @@
-import type { ReservationItem } from '../../types/api'
+import type { ReservationItem } from '../../shared/types/api'
 
 export function buildRebookQuery(item: ReservationItem): Record<string, string> {
   const start = new Date(item.startTime)

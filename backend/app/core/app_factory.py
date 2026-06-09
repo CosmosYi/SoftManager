@@ -12,11 +12,12 @@ from loguru import logger
 from app.api.routes import register_api_routes
 from app.core.config import load_settings
 from app.core.container import build_container
-from app.api.schemas import ApiResponse
+from app.api.error_handlers import app_error_handler, general_exception_handler
+from app.core.business_metrics import configure_business_metrics
+from app.core.exceptions import AppError
 from app.core.logging import configure_logging
-from app.infrastructure.monitoring.metrics import PrometheusMiddleware, get_metrics
+from app.infrastructure.monitoring.metrics import PrometheusBusinessMetricsRecorder, PrometheusMiddleware, get_metrics
 from app.infrastructure.scheduler.scheduler import create_background_scheduler
-from app.modules.reservation.service import ReservationError
 
 
 def create_app(
@@ -35,6 +36,7 @@ def create_app(
     )
 
     logger.info(f"启动应用 repository_mode={settings.repository_mode} scheduler={settings.enable_scheduler}")
+    configure_business_metrics(PrometheusBusinessMetricsRecorder())
 
     container = build_container(
         settings.repository_mode,
@@ -111,12 +113,7 @@ Authorization: Bearer <access_token>
     # CORS 配置 - 允许前端跨域请求
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://127.0.0.1:5173",
-            "http://localhost:5173",
-            "http://127.0.0.1:5174",
-            "http://localhost:5174",
-        ],
+        allow_origins=list(settings.cors_origins),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -175,17 +172,7 @@ Authorization: Bearer <access_token>
 
     app.middleware("http")(rate_limit_middleware)
 
-    @app.exception_handler(ReservationError)
-    async def reservation_error_handler(_, exc: ReservationError):
-        return JSONResponse(
-            status_code=exc.status_code,
-            content=ApiResponse(code=exc.status_code, message=exc.message, data=None).model_dump(),
-        )
-
-    # 注册业务异常处理器
-    from app.api.error_handlers import BusinessException, business_exception_handler, general_exception_handler
-
-    app.add_exception_handler(BusinessException, business_exception_handler)
+    app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(Exception, general_exception_handler)
 
     @app.get("/health")

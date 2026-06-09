@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 import { getDefaultRoute } from '../navigation'
 import LoginPage from '../../modules/auth/pages/LoginPage.vue'
+import { readStoredAuth } from '../../modules/auth/storage'
 
 export const appRoutes: RouteRecordRaw[] = [
   { path: '/', redirect: '/login' },
@@ -111,8 +112,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const raw = localStorage.getItem('seat-auth')
-  const auth = raw ? JSON.parse(raw) as { token: string; roles: string[] } : null
+  const auth = readStoredAuth()
 
   if (to.name === 'login') {
     if (auth?.token) {

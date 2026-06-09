@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 
-import AppShell from '../shared/components/layout/AppShell.vue'
+import AppShell from './layout/AppShell.vue'
 import { useAuthStore } from '../modules/auth/store'
 
 const route = useRoute()

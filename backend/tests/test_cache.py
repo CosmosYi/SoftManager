@@ -4,7 +4,8 @@ from datetime import time
 import pytest
 
 from app.infrastructure.cache.client import CacheClient, CacheKeys
-from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository, seed_sqlalchemy_repository
+from app.infrastructure.persistence.seed import seed_sqlalchemy_repository
+from app.infrastructure.persistence.sqlalchemy_repository import create_sqlalchemy_repository
 from app.modules.admin.service import AdminService
 
 
@@ -76,7 +77,7 @@ def test_cache_keys():
     assert CacheKeys.rooms_list() == "rooms:list"
     assert CacheKeys.seat(101) == "seat:101"
     assert CacheKeys.user_permissions(1) == "user:1:permissions"
-    assert CacheKeys.available_seats("2026-05-01", "18:00", "20:00") == "seats:available:2026-05-01:18:00:20:00"
+    assert CacheKeys.available_seats("2099-05-01", "18:00", "20:00") == "seats:available:2099-05-01:18:00:20:00"
 
 
 class FakeCache:

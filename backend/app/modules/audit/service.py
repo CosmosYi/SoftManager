@@ -3,11 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.domain import AuditLogRecord
-from app.infrastructure.persistence.inmemory import InMemoryRepository
+from app.domain.ports import AuditRepository
 
 
 class AuditLogService:
-    def __init__(self, repo: InMemoryRepository, now_provider=None) -> None:
+    def __init__(self, repo: AuditRepository, now_provider=None) -> None:
         self.repo = repo
         self.now_provider = now_provider or datetime.now
 

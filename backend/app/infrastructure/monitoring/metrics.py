@@ -109,3 +109,20 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
 def get_metrics() -> bytes:
     """获取 Prometheus 格式的指标"""
     return generate_latest()
+
+
+class PrometheusBusinessMetricsRecorder:
+    def record_reservation_created(self) -> None:
+        RESERVATION_CREATED.inc()
+
+    def record_reservation_cancelled(self, reason: str) -> None:
+        RESERVATION_CANCELLED.labels(reason=reason).inc()
+
+    def record_sign_in_success(self) -> None:
+        SIGN_IN_SUCCESS.inc()
+
+    def record_sign_in_failed(self, reason: str) -> None:
+        SIGN_IN_FAILED.labels(reason=reason).inc()
+
+    def record_violation_recorded(self, violation_type: str) -> None:
+        VIOLATION_RECORDED.labels(type=violation_type).inc()

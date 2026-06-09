@@ -43,3 +43,14 @@ def test_environment_variables_override_env_files(monkeypatch, tmp_path) -> None
 
     assert settings.session_ttl_minutes == 30
     assert settings.jwt_secret == "override-secret"
+
+
+def test_cors_origins_can_be_configured_from_environment(monkeypatch, tmp_path) -> None:
+    env_dir = tmp_path / "env"
+    env_dir.mkdir()
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:5173,https://example.com")
+
+    settings = load_settings(base_dir=env_dir)
+
+    assert settings.cors_origins == ("http://localhost:5173", "https://example.com")

@@ -27,7 +27,7 @@ def test_complete_reservation_flow(client, student_token):
     response = client.get(
         "/api/seats/search",
         params={
-            "date": "2026-05-01",
+            "date": "2099-05-01",
             "start_time": "18:00",
             "end_time": "20:00",
             "near_power": True,
@@ -44,7 +44,7 @@ def test_complete_reservation_flow(client, student_token):
         "/api/reservations",
         json={
             "seat_id": seat_id,
-            "date": "2026-05-01",
+            "date": "2099-05-01",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -68,7 +68,7 @@ def test_complete_reservation_flow(client, student_token):
 
     response = client.post(
         "/api/admin/sign-codes",
-        json={"room_id": 10, "sign_date": "2026-05-01"},
+        json={"room_id": 10, "sign_date": "2099-05-01"},
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -77,7 +77,7 @@ def test_complete_reservation_flow(client, student_token):
     # 5. 签到
     response = client.post(
         f"/api/reservations/{reservation_id}/sign-in",
-        json={"code": sign_code, "now": "2026-05-01T18:00:00"},
+        json={"code": sign_code, "now": "2099-05-01T18:00:00"},
         headers=headers,
     )
     assert response.status_code == 200
@@ -93,31 +93,34 @@ def test_complete_reservation_flow(client, student_token):
 
 def test_reservation_conflict_prevention(client, student_token):
     """测试预约冲突防止"""
-    headers = {"Authorization": f"Bearer {student_token}"}
-
-    # 创建第一个预约
+    # 用 student001 创建第一个预约
+    headers_a = {"Authorization": f"Bearer {student_token}"}
     response = client.post(
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-05-02",
+            "date": "2099-05-02",
             "start_time": "18:00",
             "end_time": "20:00",
         },
-        headers=headers,
+        headers=headers_a,
     )
     assert response.status_code == 200
 
-    # 尝试创建冲突预约
+    # 用 student002 尝试冲突预约同一座位
+    login_resp = client.post("/api/auth/login", json={"username": "student002", "password": "pass123"})
+    token_b = login_resp.json()["data"]["accessToken"]
+    headers_b = {"Authorization": f"Bearer {token_b}"}
+
     response = client.post(
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-05-02",
+            "date": "2099-05-02",
             "start_time": "19:00",
             "end_time": "21:00",
         },
-        headers=headers,
+        headers=headers_b,
     )
     assert response.status_code == 409
     assert "已被预约" in response.json()["message"]
@@ -134,7 +137,7 @@ def test_auto_cancel_and_violation_flow(client):
         "/api/reservations",
         json={
             "seat_id": 102,
-            "date": "2026-05-03",
+            "date": "2099-05-03",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -150,7 +153,7 @@ def test_auto_cancel_and_violation_flow(client):
 
     response = client.post(
         "/api/admin/tasks/auto-cancel",
-        json={"now": "2026-05-03T18:20:00"},  # 超过 15 分钟
+        json={"now": "2099-05-03T18:20:00"},  # 超过 15 分钟
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -178,7 +181,7 @@ def test_notification_generation(client):
         "/api/reservations",
         json={
             "seat_id": 101,
-            "date": "2026-05-04",
+            "date": "2099-05-04",
             "start_time": "18:00",
             "end_time": "20:00",
         },
@@ -193,7 +196,7 @@ def test_notification_generation(client):
     # 预约前 15 分钟提醒
     response = client.post(
         "/api/admin/tasks/reminders",
-        json={"now": "2026-05-04T17:45:00"},
+        json={"now": "2099-05-04T17:45:00"},
         headers=admin_headers,
     )
     assert response.status_code == 200

@@ -4,15 +4,17 @@ from datetime import datetime, timedelta
 
 from loguru import logger
 
-from app.infrastructure.persistence.inmemory import InMemoryRepository
-from app.infrastructure.security.jwt import decode_jwt, issue_jwt
-from app.modules.reservation.service import ReservationError
+from app.core.cache_keys import CacheKeys
+from app.core.exceptions import AppError
+from app.core.security_tokens import decode_jwt, issue_jwt
+from app.domain import User
+from app.domain.ports import AuthRepository
 
 
 class AuthService:
     def __init__(
         self,
-        repo: InMemoryRepository,
+        repo: AuthRepository,
         session_ttl_minutes: int = 120,
         jwt_secret: str = "dev-jwt-secret-change-me",
         jwt_issuer: str = "seat-reservation",
@@ -26,10 +28,10 @@ class AuthService:
         self.now_provider = now_provider or datetime.now
         self.cache = cache
 
-    def login(self, username: str, password: str) -> tuple[str, object]:
+    def login(self, username: str, password: str) -> tuple[str, User]:
         user = self.repo.authenticate_user(username, password)
         if user is None:
-            raise ReservationError("用户名或密码错误", 401)
+            raise AppError("用户名或密码错误", 401)
         now = self.now_provider()
         expires_at = now + timedelta(minutes=self.session_ttl_minutes)
         session_id = self.repo.create_session(user.id, created_at=now, expires_at=expires_at)
@@ -53,13 +55,11 @@ class AuthService:
 
         user = self.repo.get_user_by_token(session_id, now)
         if user is None:
-            raise ReservationError("未登录或登录已过期", 401)
+            raise AppError("未登录或登录已过期", 401)
         return user
 
     def get_permissions(self, user_id: int) -> list[str]:
         if self.cache:
-            from app.infrastructure.cache.client import CacheKeys
-
             cache_key = CacheKeys.user_permissions(user_id)
             cached = self.cache.get(cache_key)
             if cached:
@@ -69,8 +69,6 @@ class AuthService:
         permissions = self.repo.get_permissions_for_user(user_id)
 
         if self.cache:
-            from app.infrastructure.cache.client import CacheKeys
-
             cache_key = CacheKeys.user_permissions(user_id)
             self.cache.set(cache_key, permissions, ttl=600)
 

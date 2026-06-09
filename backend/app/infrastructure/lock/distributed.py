@@ -10,6 +10,8 @@ from loguru import logger
 from redis import Redis
 from redis.exceptions import RedisError
 
+from app.core.lock_keys import LockKeys
+
 
 class DistributedLock:
     """Redis 分布式锁"""
@@ -132,25 +134,4 @@ class DistributedLock:
             return False
 
 
-class LockKeys:
-    """锁键命名规范"""
-
-    @staticmethod
-    def reservation_create(seat_id: int, date: str, start_time: str) -> str:
-        """预约创建锁"""
-        return f"reservation:create:{seat_id}:{date}:{start_time}"
-
-    @staticmethod
-    def seat_operation(seat_id: int) -> str:
-        """座位操作锁"""
-        return f"seat:operation:{seat_id}"
-
-    @staticmethod
-    def user_operation(user_id: int) -> str:
-        """用户操作锁"""
-        return f"user:operation:{user_id}"
-
-    @staticmethod
-    def room_operation(room_id: int) -> str:
-        """自习室操作锁"""
-        return f"room:operation:{room_id}"
+__all__ = ["DistributedLock", "LockKeys"]

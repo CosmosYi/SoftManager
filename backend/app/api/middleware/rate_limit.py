@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import time
 from collections import defaultdict
+from hashlib import sha256
 from threading import Lock
 
 from fastapi import Request, status
@@ -63,8 +64,8 @@ async def rate_limit_middleware(request: Request, call_next):
     # 尝试从 token 获取用户 ID
     auth_header = request.headers.get("authorization")
     if auth_header and auth_header.startswith("Bearer "):
-        # 这里简化处理，实际应该解析 token
-        user_id = auth_header[7:16]  # 取前 9 位作为标识
+        token = auth_header.removeprefix("Bearer ").strip()
+        user_id = sha256(token.encode("utf-8")).hexdigest()
 
     # 使用用户 ID 或 IP 作为限流键
     rate_limit_key = f"user:{user_id}" if user_id else f"ip:{client_ip}"

@@ -8,7 +8,10 @@ fi
 
 port="$1"
 
-mapfile -t pids < <(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u)
+pids=()
+while IFS= read -r pid; do
+  [ -n "$pid" ] && pids+=("$pid")
+done < <(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u)
 
 if [ "${#pids[@]}" -eq 0 ]; then
   exit 0
@@ -25,7 +28,10 @@ for _ in $(seq 1 50); do
   sleep 0.1
 done
 
-mapfile -t remaining_pids < <(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u)
+remaining_pids=()
+while IFS= read -r pid; do
+  [ -n "$pid" ] && remaining_pids+=("$pid")
+done < <(lsof -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u)
 
 for pid in "${remaining_pids[@]}"; do
   kill -9 "$pid" 2>/dev/null || true

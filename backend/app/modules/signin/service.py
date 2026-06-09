@@ -1,19 +1,25 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-import random
+import secrets
 
 from loguru import logger
 
+from app.core.business_metrics import (
+    record_reservation_cancelled,
+    record_sign_in_failed,
+    record_sign_in_success,
+    record_violation_recorded,
+)
+from app.core.exceptions import AppError
 from app.domain import Reservation, RoomSignCode, ViolationRecord
-from app.infrastructure.persistence.inmemory import InMemoryRepository
-from app.modules.reservation.service import ReservationError
+from app.domain.ports import SignInRepository
 
 
 class SignInService:
     def __init__(
         self,
-        repo: InMemoryRepository,
+        repo: SignInRepository,
         sign_in_before_minutes: int = 15,
         auto_cancel_minutes: int = 15,
         now_provider=None,
@@ -26,24 +32,24 @@ class SignInService:
     def generate_room_code(self, room_id: int, sign_date: date) -> RoomSignCode:
         room = self.repo.get_room(room_id)
         if room is None:
-            raise ReservationError("自习室不存在", 404)
-        code = f"{random.randint(100000, 999999)}"
+            raise AppError("自习室不存在", 404)
+        code = f"{secrets.randbelow(900000) + 100000}"
         return self.repo.create_or_update_sign_code(room_id, sign_date, code)
 
     def sign_in(self, student_id: int, reservation_id: int, code: str, now: datetime | None = None) -> Reservation:
         current_time = now or self.now_provider()
         reservation = self.repo.get_reservation(reservation_id)
         if reservation is None:
-            raise ReservationError("预约不存在", 404)
+            raise AppError("预约不存在", 404)
         if reservation.student_id != student_id:
-            raise ReservationError("不能签到其他学生的预约", 403)
+            raise AppError("不能签到其他学生的预约", 403)
         if reservation.status != "PENDING_SIGN_IN":
-            raise ReservationError("当前预约状态不可签到")
+            raise AppError("当前预约状态不可签到")
 
         earliest = reservation.start_at - timedelta(minutes=self.sign_in_before_minutes)
         latest = reservation.start_at + timedelta(minutes=self.auto_cancel_minutes)
         if current_time < earliest or current_time > latest:
-            raise ReservationError("当前不在签到时间窗口内")
+            raise AppError("当前不在签到时间窗口内")
 
         sign_code = self.repo.get_sign_code(reservation.room_id, current_time.date())
         if sign_code is None or sign_code.code != code:
@@ -56,17 +62,12 @@ class SignInService:
                     "reason": "invalid_code",
                 },
             )
-            try:
-                from app.infrastructure.monitoring.metrics import SIGN_IN_FAILED
-
-                SIGN_IN_FAILED.labels(reason="invalid_code").inc()
-            except Exception:
-                pass
-            raise ReservationError("签到编码错误")
+            record_sign_in_failed("invalid_code")
+            raise AppError("签到编码错误")
 
         updated = self.repo.update_reservation_status(reservation_id, "SIGNED_IN")
         if updated is None:
-            raise ReservationError("预约不存在", 404)
+            raise AppError("预约不存在", 404)
         logger.info(
             "签到成功",
             extra={
@@ -76,12 +77,7 @@ class SignInService:
                 "room_id": reservation.room_id,
             },
         )
-        try:
-            from app.infrastructure.monitoring.metrics import SIGN_IN_SUCCESS
-
-            SIGN_IN_SUCCESS.inc()
-        except Exception:
-            pass
+        record_sign_in_success()
         return updated
 
     def auto_cancel_no_show(self, now: datetime | None = None) -> list[Reservation]:
@@ -120,13 +116,8 @@ class SignInService:
                     "violation_type": "NO_SHOW",
                 },
             )
-            try:
-                from app.infrastructure.monitoring.metrics import RESERVATION_CANCELLED, VIOLATION_RECORDED
-
-                RESERVATION_CANCELLED.labels(reason="no_show").inc()
-                VIOLATION_RECORDED.labels(type="NO_SHOW").inc()
-            except Exception:
-                pass
+            record_reservation_cancelled("no_show")
+            record_violation_recorded("NO_SHOW")
             cancelled.append(updated)
         return cancelled
 

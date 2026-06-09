@@ -5,7 +5,7 @@ import type {
   SeatAdminItem,
   UserAdminItem,
   ViolationItem,
-} from '../../types/api'
+} from '../../shared/types/api'
 
 function normalize(value: unknown): string {
   return String(value ?? '').trim().toLowerCase()

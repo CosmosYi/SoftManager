@@ -4,14 +4,16 @@
 
 当前测试状态：
 
-- 后端：`92 passed, 7 skipped`
+- 后端：`121 passed, 7 skipped`
 
 ## 运行测试
 
 ```bash
 cd backend
-python3 -m pytest -q
+python3.11 -m pytest -q
 ```
+
+后端依赖要求 Python 3.11+。如果本机 `python3` 仍指向 3.9，请先切换解释器或使用虚拟环境。
 
 ## 启动服务
 
@@ -53,6 +55,16 @@ SEAT_REPOSITORY=memory uvicorn app.main:app --reload
 ```
 
 后续切换 MySQL 时，只需要替换 `DATABASE_URL`。
+
+业务服务依赖 `app.domain.ports` 中的细粒度仓储协议，运行时由容器装配为 SQLAlchemy 或内存仓储实现。这样服务层不直接依赖具体持久化类，便于测试和后续拆分仓储实现。
+
+后端按职责分层组织：
+
+- `app/api/routes`：接口路由。管理端接口已按 `admin_rooms`、`admin_seats`、`admin_reservations`、`admin_system`、`admin_rbac` 拆分，`admin.py` 只负责聚合注册。
+- `app/api/presenters.py`：接口返回对象组装，避免路由层重复拼装响应字段。
+- `app/modules`：业务服务层，依赖领域协议，不直接导入基础设施实现。
+- `app/domain`：领域模型、常量和仓储协议。
+- `app/infrastructure/persistence`：内存/SQLAlchemy 持久化实现、ORM 模型、对象映射和演示数据初始化。SQLAlchemy 实现按认证/RBAC、房间座位、预约签到、通知审计系统参数拆成多个 Operations 类，`sqlalchemy_repository.py` 只负责组合和连接初始化。
 
 环境配置加载规则：
 

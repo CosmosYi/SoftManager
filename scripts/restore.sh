@@ -1,7 +1,7 @@
-#!/bin/bash
-# 数据库恢复脚本
+#!/usr/bin/env bash
+# MySQL 数据库恢复脚本。SQLite 本地库直接替换 .db 文件即可。
 
-set -e
+set -euo pipefail
 
 # 配置
 BACKUP_DIR="/var/backups/seat-reservation"
@@ -16,7 +16,7 @@ if [ $# -eq 0 ]; then
     echo "用法: $0 <backup_file>"
     echo ""
     echo "可用的备份文件:"
-    ls -lh "$BACKUP_DIR"/backup_${DB_NAME}_*.sql.gz | tail -10
+    ls -lh "$BACKUP_DIR"/backup_${DB_NAME}_*.sql.gz 2>/dev/null | tail -10
     exit 1
 fi
 
@@ -34,6 +34,16 @@ echo "[$(date)] 备份文件: $BACKUP_FILE"
 # 验证备份文件
 if ! gzip -t "$BACKUP_FILE" 2>/dev/null; then
     echo "错误: 备份文件损坏"
+    exit 1
+fi
+
+if ! command -v mysql >/dev/null 2>&1; then
+    echo "错误: mysql 客户端未安装，无法执行 MySQL 恢复"
+    exit 1
+fi
+
+if ! command -v mysqldump >/dev/null 2>&1; then
+    echo "错误: mysqldump 未安装，无法创建恢复前安全备份"
     exit 1
 fi
 
